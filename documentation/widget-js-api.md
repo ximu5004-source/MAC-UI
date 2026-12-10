@@ -1,22 +1,22 @@
-# Widget JS API — `@seelen-ui/lib`
+# Widget JS API — `@macui/lib`
 
 This page covers the runtime JS/TS API a widget actually calls once it's loaded — how it initializes itself, how it
-calls backend commands, and how it listens for backend events. Read [widget guidelines](./widget-guidelines) first for
+calls backend commands, and how it listens for backend events. Read [widget guidelines](./widget-guidelines.md) first for
 how a widget is declared and packaged; this page is about what your widget's code does once it's running.
 
 ---
 
 ## 1. Lifecycle — `Widget.self`, `init()`, `ready()`
 
-Every widget runs inside a webview that Seelen UI injects a runtime handle into. Access it with:
+Every widget runs inside a webview that MAC UI injects a runtime handle into. Access it with:
 
 ```ts
-import { Widget } from "@seelen-ui/lib";
+import { Widget } from "@macui/lib";
 
 const widget = Widget.self;
 ```
 
-This throws if the code is not actually running inside a Seelen UI widget webview.
+This throws if the code is not actually running inside a MAC UI widget webview.
 
 > `Widget.getCurrent()` still exists but is deprecated — use the `Widget.self` getter instead.
 
@@ -50,7 +50,7 @@ plugin calling `trigger(widgetId)`) before the widget finished loading, that tri
 ### Typical bootstrap
 
 ```ts
-import { Widget } from "@seelen-ui/lib";
+import { Widget } from "@macui/lib";
 import { mount } from "./app"; // your framework's mount function
 
 const widget = Widget.self;
@@ -68,25 +68,25 @@ behavior not summarized above.
 ## 2. Calling the backend — `invoke`
 
 ```ts
-import { invoke, SeelenCommand } from "@seelen-ui/lib";
+import { invoke, MacUiCommand } from "@macui/lib";
 
-const workspaces = await invoke(SeelenCommand.StateGetVirtualDesktops);
-await invoke(SeelenCommand.SwitchWorkspace, { workspaceId });
+const workspaces = await invoke(MacUiCommand.StateGetVirtualDesktops);
+await invoke(MacUiCommand.SwitchWorkspace, { workspaceId });
 ```
 
 `invoke` is a thin, strongly-typed wrapper around Tauri's own `invoke` — the command name and argument/return types are
-all inferred from the `SeelenCommand` enum value you pass, so passing the wrong argument shape is a compile-time error,
+all inferred from the `MacUiCommand` enum value you pass, so passing the wrong argument shape is a compile-time error,
 not a runtime one.
 
-**Do not look for a list of commands in this doc.** Every backend command Seelen UI exposes is declared in one place,
+**Do not look for a list of commands in this doc.** Every backend command MAC UI exposes is declared in one place,
 and that declaration is the only source of truth (names, arguments, and return types all live together, and the
-`SeelenCommand` enum plus the TS argument/return types are generated straight from it):
+`MacUiCommand` enum plus the TS argument/return types are generated straight from it):
 
 ```
 libs/core/src/handlers/commands.rs
 ```
 
-Read the `slu_commands_declaration! { ... }` block there. After a change to that file, `SeelenCommand` and its typed
+Read the `macui_commands_declaration! { ... }` block there. After a change to that file, `MacUiCommand` and its typed
 argument/return maps are regenerated into `libs/core/src/handlers/commands.ts` — never edit that generated file by hand.
 
 ---
@@ -94,9 +94,9 @@ argument/return maps are regenerated into `libs/core/src/handlers/commands.ts` �
 ## 3. Listening for backend events — `subscribe`
 
 ```ts
-import { SeelenEvent, subscribe } from "@seelen-ui/lib";
+import { MacUiEvent, subscribe } from "@macui/lib";
 
-const unsubscribe = await subscribe(SeelenEvent.VirtualDesktopsChanged, (event) => {
+const unsubscribe = await subscribe(MacUiEvent.VirtualDesktopsChanged, (event) => {
   console.log(event.payload); // typed as VirtualDesktops
 });
 
@@ -105,7 +105,7 @@ unsubscribe();
 ```
 
 `subscribe` is a thin, strongly-typed wrapper around Tauri's `listen` — the payload type is inferred from the
-`SeelenEvent` value you pass.
+`MacUiEvent` value you pass.
 
 **Do not look for a list of events in this doc**, for the same reason as commands — the single source of truth is:
 
@@ -113,8 +113,8 @@ unsubscribe();
 libs/core/src/handlers/events.rs
 ```
 
-Read the `slu_events_declaration! { ... }` block there (`EventName(PayloadType) as "wire-event-name"`). The
-`SeelenEvent` enum and its typed payload map are regenerated from this file into `libs/core/src/handlers/events.ts` —
+Read the `macui_events_declaration! { ... }` block there (`EventName(PayloadType) as "wire-event-name"`). The
+`MacUiEvent` enum and its typed payload map are regenerated from this file into `libs/core/src/handlers/events.ts` —
 never edit that generated file by hand.
 
 ---
@@ -129,6 +129,6 @@ cd libs/core && deno task build:rs
 ```
 
 Both `invoke` and `subscribe` themselves — the wrapper functions shown in sections 2 and 3 — are defined in
-`libs/core/src/handlers/mod.ts`, which also re-exports the generated `SeelenCommand`/`SeelenEvent` enums. That file is
+`libs/core/src/handlers/mod.ts`, which also re-exports the generated `MacUiCommand`/`MacUiEvent` enums. That file is
 the right place to look if you need to understand exactly how the typing or the Tauri call is wired, beyond what's shown
 here.

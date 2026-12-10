@@ -26,7 +26,7 @@ Explain what you expected to happen.
 ### Evidence
 
 - **Screenshots/Videos**: If applicable, add visual proof
-- **Log File**: Please attach the latest log file from: `%LocalAppdata%\com.seelen.seelen-ui\logs` (This helps us
+- **Log File**: Please attach the latest log file from: `%LocalAppdata%\com.jona.mac-ui\logs` (This helps us
   diagnose the issue)
 
 ### Additional context

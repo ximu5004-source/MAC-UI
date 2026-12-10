@@ -1,12 +1,12 @@
-# Seelen UI — Widget Guidelines
+# MAC UI — Widget Guidelines
 
 Reference guide for creating widgets. A widget is a small web app — HTML, CSS, and JavaScript — that runs inside a
-Seelen UI window. It is essentially a Single Page Application (SPA): you can use any framework you like (React, Svelte,
+MAC UI window. It is essentially a Single Page Application (SPA): you can use any framework you like (React, Svelte,
 Vue, vanilla JS, anything) or none at all.
 
-Seelen's own built-in widgets are mostly written in Svelte; the Settings panel is written in React.
+MAC UI’s built-in widgets are mostly written in Svelte; the Settings panel is written in React.
 
-Read [resource guidelines](./resource-guidelines) first for concepts shared across all resource kinds.
+Read [resource guidelines](./resource-guidelines.md) first for concepts shared across all resource kinds.
 
 ---
 
@@ -36,11 +36,11 @@ Read [resource guidelines](./resource-guidelines) first for concepts shared acro
 ## 1. How a Widget is Loaded
 
 After you build and bundle your project you will have three output files: an HTML shell, a bundled JS file, and a
-bundled CSS file. These are referenced from `metadata.yml` using `!include` and loaded by Seelen UI into an isolated
+bundled CSS file. These are referenced from `metadata.yml` using `!include` and loaded by MAC UI into an isolated
 webview window.
 
 This guide covers how your widget is declared and packaged. For the runtime JS API your widget code calls once it's
-actually running — `Widget.self.init()`/`.ready()`, `invoke`, `subscribe` — see [Widget JS API](./widget-js-api).
+actually running — `Widget.self.init()`/`.ready()`, `invoke`, `subscribe` — see [Widget JS API](./widget-js-api.md).
 
 ---
 
@@ -78,7 +78,7 @@ metadata:
     - clock
     - minimal
 
-# Icon shown in the Seelen UI settings panel.
+# Icon shown in the MAC UI settings panel.
 # Must be a valid react-icons name (https://react-icons.github.io/react-icons/).
 icon: PiClockFill
 
@@ -108,12 +108,12 @@ All fields except `id`, `html`, `js`, and `css` are optional.
 
 ### Preset
 
-A preset is a shortcut to a standard window configuration. When your widget calls `init()` from the SLU library, it
+A preset is a shortcut to a standard window configuration. When your widget calls `init()` from the MAC UI library, it
 reads the `preset` value and automatically applies the expected window behavior (always on top, no title bar, auto-hide
 on focus loss, etc.).
 
 Using a preset is **not mandatory**. If none of the built-in presets fit your needs you can set `preset: None` and
-configure the window yourself through the SLU library API.
+configure the window yourself through the MAC UI library API.
 
 | Value     | What `init()` applies                                                                 |
 | --------- | ------------------------------------------------------------------------------------- |
@@ -133,18 +133,18 @@ The `instances` field controls how many copies of the widget can run at the same
 | ------------------ | ------------------------------------------------------------------- |
 | `Single`           | Only one instance allowed. Default.                                 |
 | `Multiple`         | The user can create as many instances as they want.                 |
-| `ReplicaByMonitor` | Seelen UI automatically creates one instance per connected monitor. |
+| `ReplicaByMonitor` | MAC UI automatically creates one instance per connected monitor. |
 
 ---
 
 ## 5. User-Configurable Settings
 
-The `settings` list lets users configure your widget from the Seelen UI settings panel without editing any files. Each
+The `settings` list lets users configure your widget from the MAC UI settings panel without editing any files. Each
 entry defines a control that reads and writes a value your widget can access at runtime.
 
 Every setting has a unique `key` that your widget code uses to read the stored value.
 
-> **Reserved keys:** `enabled` and `$instances` are reserved by Seelen UI and cannot be used as setting keys.
+> **Reserved keys:** `enabled` and `$instances` are reserved by MAC UI and cannot be used as setting keys.
 
 ---
 
@@ -376,14 +376,14 @@ depend entirely on the widget that loads them — your widget decides what plugi
 This makes plugins a flexible extensibility mechanism: other users or developers can ship plugins for your widget
 without modifying your code, as long as your widget reads and applies them.
 
-The built-in toolbar (`@seelen/fancy-toolbar`) is a good example of this model — all of its buttons (clock, battery,
+The built-in toolbar (`@macui/fancy-toolbar`) is a good example of this model — all of its buttons (clock, battery,
 network, volume…) are independent plugins. Each plugin declares which widget it targets and provides the data the
 toolbar needs to render it. The toolbar discovers installed plugins at runtime and renders them in order.
 
 Your widget does not have to support plugins at all. But if you want to allow others to extend it, you can define a
 plugin schema, document what fields you expect in the plugin data, and load plugins targeting your widget ID at runtime.
 
-See [plugin guidelines](./plugin-guidelines) for how to create plugins.
+See [plugin guidelines](./plugin-guidelines.md) for how to create plugins.
 
 ---
 

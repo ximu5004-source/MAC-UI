@@ -1,6 +1,6 @@
 {
   "$schemaVersion": 1,
-  "description": "Navigation/metadata manifest for the Seelen UI documentation viewer. Markdown files remain the source of truth for content; this file only describes structure, ordering and status. TOC/headings should be extracted from each file at build time, not duplicated here.",
+  "description": "Resource authoring guides and API references for MAC UI.",
   "categories": [
     { "id": "resources", "title": "Resources — Shared Concepts", "order": 1 },
     { "id": "resource-kinds", "title": "Resource Kinds", "order": 2 },
@@ -13,7 +13,7 @@
     {
       "id": "resource-guidelines",
       "title": "Resource Guidelines",
-      "description": "Shared concepts for all resource kinds: resource IDs, metadata, i18n, extended YAML (!include/!extend), folder structure, loading/bundling with the slu CLI.",
+      "description": "Shared concepts for all resource kinds: resource IDs, metadata, i18n, extended YAML (!include/!extend), folder structure, loading/bundling with the macui-cli CLI.",
       "file": "resource-guidelines.md",
       "slug": "resource-guidelines",
       "category": "resources",
@@ -24,7 +24,7 @@
     {
       "id": "resource-text",
       "title": "ResourceText & Translations",
-      "description": "The ResourceText type used for every user-facing string in a resource, and the slu resource translate workflow.",
+      "description": "The ResourceText type used for every user-facing string in a resource, and the macui-cli resource translate workflow.",
       "file": "resource-text.md",
       "slug": "resource-text",
       "category": "resources",
@@ -68,7 +68,7 @@
     {
       "id": "widget-js-api",
       "title": "Widget JS API",
-      "description": "The @seelen-ui/lib runtime API: Widget.self.init()/.ready() lifecycle, the invoke/subscribe wrappers, and where commands/events are actually declared (Rust) and generated (TS).",
+      "description": "The @macui/lib runtime API: Widget.self.init()/.ready() lifecycle, the invoke/subscribe wrappers, and where commands/events are actually declared (Rust) and generated (TS).",
       "file": "widget-js-api.md",
       "slug": "widget-js-api",
       "category": "widgets",
@@ -90,7 +90,7 @@
     {
       "id": "toolbar-plugins",
       "title": "Toolbar Plugins",
-      "description": "The @seelen/fancy-toolbar plugin schema: scopes, template/tooltip/badge/onClick scripts, remoteData, and the sandboxed execution model.",
+      "description": "The @macui/fancy-toolbar plugin schema: scopes, template/tooltip/badge/onClick scripts, remoteData, and the sandboxed execution model.",
       "file": "toolbar-plugins.md",
       "slug": "toolbar-plugins",
       "category": "plugins",
@@ -101,7 +101,7 @@
     {
       "id": "dock-plugins",
       "title": "Dock Plugins",
-      "description": "The @seelen/weg (dock) plugin schema: render/tooltip/badge/onClick, canvas vs. icon-key rendering, the dock's own whitelisted commands, and a full fictitious example loaded via the slu CLI.",
+      "description": "The @macui/weg (dock) plugin schema: render/tooltip/badge/onClick, canvas vs. icon-key rendering, the dock's own whitelisted commands, and a full fictitious example loaded via the macui-cli CLI.",
       "file": "dock-plugins.md",
       "slug": "dock-plugins",
       "category": "plugins",
@@ -111,8 +111,8 @@
     },
     {
       "id": "wm-layouts",
-      "title": "Window Manager Layouts",
-      "description": "The @seelen/window-manager plugin schema: the declarative TwmPluginNode tree (Leaf/Stack/Vertical/Horizontal), growFactor, condition expressions, and stack policies.",
+      "title": "Window Manager Layouts (historical)",
+      "description": "Historical reference for layout files created before the window layout tool was retired.",
       "file": "wm-layouts.md",
       "slug": "wm-layouts",
       "category": "plugins",

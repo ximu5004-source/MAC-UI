@@ -1,6 +1,6 @@
 # Build System
 
-This directory contains the modular build system for Seelen UI applications.
+The MAC UI frontend build discovers apps in each framework directory and writes their bundles to `dist/`.
 
 ## Structure
 
@@ -37,20 +37,20 @@ The build process is orchestrated by `scripts/build.ts` and follows these steps:
 
 ### React/Preact
 
-- Entry point: `src/ui/{app}/index.tsx`
+- Entry point: `src/ui/react/{app}/index.tsx`
 - Uses Preact as a drop-in replacement for React
 - Supports CSS Modules with camelCase conversion
 - Configuration: `builders/react.ts`
 
 ### Svelte
 
-- Entry point: `src/ui/{app}/index.svelte`
-- Requires Svelte esbuild plugin (to be configured)
+- Entry point: `src/ui/svelte/{app}/index.ts`
+- Uses the Svelte esbuild plugin
 - Configuration: `builders/svelte.ts`
 
 ### Vanilla TypeScript
 
-- Entry point: `src/ui/{app}/index.ts`
+- Entry point: `src/ui/vanilla/{app}/index.ts`
 - Bundled with React build configuration
 - No framework overhead
 

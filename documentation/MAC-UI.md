@@ -1,8 +1,10 @@
-# MAC UI customization
+# MAC UI 2.x–3.0.1 development archive
 
 Author / publisher: **JONA**. Public product name: **MAC UI**. License: AGPL-3.0-or-later; see `NOTICE.md` for upstream attribution. This is not an Authenticode signature.
 
-## Current release — MAC UI 3.0.1, 2026-10-05
+For current features, see the [project overview](../README.md) and [changelog](../changelog.md).
+
+## Archived release — MAC UI 3.0.1, 2026-10-05
 
 The user confirmed the Win-key issue resolved and authorized 3.0.1 packaging. This maintenance release adds an explicit Launchpad enable switch in its shortcut group, accepts standalone Win during editing, synchronizes file-based and initial settings updates, keeps capture running across shortcut disable/re-enable, and isolates shortcut recording completion and cancellation by request identity. The accepted 3.0 visuals remain unchanged; Genie remains disabled.
 

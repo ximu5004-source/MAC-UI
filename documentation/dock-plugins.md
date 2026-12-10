@@ -1,14 +1,14 @@
-# Dock Plugins — `@seelen/weg`
+# Dock Plugins — `@macui/weg`
 
-This is one concrete example of the generic Plugin mechanism described in [plugin guidelines](./plugin-guidelines):
-`@seelen/weg` (SeelenWeg, the dock/taskbar) is the target widget, and this page documents **its** schema for `plugin`,
-and **its** rules for parsing and executing that data. None of this is special-cased in Seelen UI's core — the dock
+This is one concrete example of the generic Plugin mechanism described in [plugin guidelines](./plugin-guidelines.md):
+`@macui/weg` (the MAC UI Dock) is the target widget, and this page documents **its** schema for `plugin`,
+and **its** rules for parsing and executing that data. None of this is special-cased in MAC UI's core — the dock
 widget owns all of it.
 
 Note the distinction from pinned dock items: things like `AppOrFile` and `Separator` are the dock's **built-in,
 config-driven item kinds** — they are not plugins. A **dock plugin** is a separate, distinct kind of dock item: a
-reference to an installed `Plugin` resource targeting `@seelen/weg`. The bundled **Notifications** widget
-(`@seelen/dock-notifications`, `src/static/widgets/notifications/dock-plugin.yml`) is a real, shipped example of this
+reference to an installed `Plugin` resource targeting `@macui/weg`. The bundled **Notifications** widget
+(`@macui/dock-notifications`, `src/static/widgets/notifications/dock-plugin.yml`) is a real, shipped example of this
 extension point — used as the running example throughout this page.
 
 ---
@@ -16,8 +16,8 @@ extension point — used as the running example throughout this page.
 ## 1. The `plugin` Payload — `WegPluginItem`
 
 ```yaml title="src/static/widgets/notifications/dock-plugin.yml"
-id: "@seelen/dock-notifications"
-target: "@seelen/weg"
+id: "@macui/dock-notifications"
+target: "@macui/weg"
 plugin:
   scopes:
     - Notifications
@@ -25,11 +25,11 @@ plugin:
   badge: "return count > 0 ? count : null"
   tooltip: 'return "Notifications: " + count'
   onClick: |-
-    trigger("@seelen/notifications");
+    trigger("@macui/notifications");
 ```
 
 `scopes` follow the same names and shapes documented in
-[Toolbar Plugins — §2](./toolbar-plugins#2-scopes--what-data-gets-injected); the resolver is shared between the dock and
+[Toolbar Plugins — §2](./toolbar-plugins.md#2-scopes--what-data-gets-injected); the resolver is shared between the dock and
 the toolbar. Here `Notifications` injects `count` and `dndActive` into every script below.
 
 ---
@@ -78,11 +78,11 @@ Same base scope as `render`, expected to return a string (or, for `badge`, `null
 
 Executed with `{ ...scope, invoke, trigger }`.
 
-- `invoke(command, args)` is **whitelisted** to a small allow-list of `SeelenCommand`s for the dock: `OpenFile`,
+- `invoke(command, args)` is **whitelisted** to a small allow-list of `MacUiCommand`s for the dock: `OpenFile`,
   `ShowDesktop`, `ShowStartMenu`. This is a different, narrower allow-list than the toolbar's — each target widget
   defines its own.
 - `trigger(widgetId)` pops up another widget anchored at the item — this is how the Notifications dock plugin above
-  opens the `@seelen/notifications` popup on click.
+  opens the `@macui/notifications` popup on click.
 
 ---
 
@@ -112,14 +112,14 @@ id: "@yourname/happy-dock"
 metadata:
   displayName: Happy Face
   description: Shows a smiley in the dock. Purely decorative.
-target: "@seelen/weg"
+target: "@macui/weg"
 plugin:
   scopes: []
   render: !include render.js
   tooltip: !include tooltip.js
   badge: !include badge.js
   onClick: |-
-    invoke(SeelenCommand.OpenFile, { path: "C:\\Users\\me\\Pictures" });
+    invoke(MacUiCommand.OpenFile, { path: "C:\\Users\\me\\Pictures" });
 ```
 
 ```js title="MyPlugin/render.js"
@@ -159,20 +159,20 @@ return "Smile! (this tooltip is fake)";
 return 3;
 ```
 
-### Loading it with the `slu` CLI
+### Loading it with `macui-cli`
 
-While iterating, load the folder directly into a running Seelen UI instance — no bundling needed:
+While iterating, load the folder directly into a running MAC UI instance — no bundling needed:
 
 ```bash
-slu resource load plugin ./MyPlugin
+macui-cli resource load plugin ./MyPlugin
 ```
 
 The smiley shows up in the dock immediately. Edit any of the four files and re-run the same command to reload it. When
 you're done, remove it with:
 
 ```bash
-slu resource unload plugin ./MyPlugin
+macui-cli resource unload plugin ./MyPlugin
 ```
 
-See [resource guidelines — §8](./resource-guidelines#8-loading-and-unloading-resources) for the full load/unload/bundle
+See [resource guidelines — §8](./resource-guidelines.md#8-loading-and-unloading-resources) for the full load/unload/bundle
 workflow shared by every resource kind.

@@ -1,7 +1,6 @@
-# Seelen UI — Resource Guidelines
+# MAC UI — Resource Guidelines
 
-Reference guide for creating and sharing resources — themes, widgets, plugins, icon packs, or wallpapers — for Seelen
-UI.
+MAC UI accepts local widgets, plugins and wallpapers. The built-in theme and system icon pack also use the resource model.
 
 ---
 
@@ -23,14 +22,11 @@ UI.
 
 ## 1. What is a Resource?
 
-A **resource** is a folder (or a single file) that you create and that Seelen UI can load to add new visuals or
+A **resource** is a folder (or a single file) that you create and that MAC UI can load to add new visuals or
 functionality. You write a `metadata.yml` file that describes your resource, and optionally other files (stylesheets,
 scripts, translations) that it references.
 
-Once your resource is ready you can:
-
-- **Use it locally** by placing the folder in the Seelen UI resources directory.
-- **Share it** by publishing it to the Seelen marketplace.
+Use the CLI to load a local development copy into the running app or bundle a resource for sharing.
 
 ---
 
@@ -43,7 +39,7 @@ Choose the kind that matches what you want to create:
 | `Theme`     | Customizes the look of widgets with CSS styles and color variables. |
 | `Widget`    | A new UI component with its own HTML, JS, CSS, and user settings.   |
 | `Plugin`    | Adds functionality to an existing widget (e.g. a toolbar button).   |
-| `IconPack`  | Replaces app icons and file-type icons system-wide.                 |
+| `IconPack`  | Provides application and file icons inside MAC UI.                 |
 | `Wallpaper` | An image, video, or CSS-animated wallpaper.                         |
 
 Each kind shares the same basic structure described in this guide, and then adds its own specific fields. Separate
@@ -73,15 +69,11 @@ Examples:
 - Your username: 3–32 characters, letters, digits and hyphens, must start and end with a letter or digit.
 - The resource name: at least 3 characters, letters, digits and hyphens, must start and end with a letter or digit.
 
-> When you publish a resource to the marketplace it gets a permanent internal ID assigned automatically. You don't need
-> to worry about that — you always use your `@username/name` when writing resource files.
-
 ---
 
 ## 4. Metadata — Describing Your Resource
 
-Every resource has a `metadata` block. This is the information shown in the marketplace and in the Seelen UI settings
-panel.
+Every resource has a `metadata` block. The settings page displays its name and description.
 
 ```yaml
 metadata:
@@ -97,25 +89,11 @@ metadata:
     - minimal
     - toolbar
 
-  # Square preview image — 1:1 aspect ratio (optional)
-  # portrait: uploaded via the Seelen website (see note below)
-
-  # Wide promotional banner — 21:9 aspect ratio (optional)
-  # banner: uploaded via the Seelen website (see note below)
-
-  # Screenshots — 16:9 aspect ratio, as many as you want (optional)
-  # screenshots: uploaded via the Seelen website (see note below)
-
-  # Oldest Seelen UI version your resource is compatible with (optional)
+  # Oldest MAC UI version your resource is compatible with (optional)
   appTargetVersion: [1, 11, 0]
 ```
 
-The only fields that are truly required are `displayName` and `description`. Everything else is optional but filling
-them in makes your resource look much better in the marketplace.
-
-> **Images (portrait, banner, screenshots):** these are uploaded directly through the Seelen website when you publish or
-> edit your resource — you do not write URLs in `metadata.yml` yourself. Only images hosted on `seelen.io` are accepted;
-> any other URL will be ignored and Seelen UI will display the default resource icon as the portrait instead.
+Set both `displayName` and `description` for each resource.
 
 ---
 
@@ -140,16 +118,16 @@ displayName:
   pt-BR: Meu Tema Escuro
 ```
 
-When a user's language is not in your list, Seelen UI automatically falls back to English. **If you provide a language
+When a user's language is not in your list, MAC UI automatically falls back to English. **If you provide a language
 map, you must always include `en`.**
 
 Use whatever languages you are comfortable with. The more the better, but English alone is perfectly fine.
 
-> **Automatic translation:** Seelen UI ships a `slu` CLI command that fills in all the supported languages in a single
+> **Automatic translation:** MAC UI ships a `macui-cli` CLI command that fills in all the supported languages in a single
 > translation file. Write your source language entry first, then run:
 >
 > ```bash
-> slu resource translate <path/to/file.yml>
+> macui-cli resource translate <path/to/file.yml>
 > ```
 >
 > For example, given `i18n/display_name.yml` with only:
@@ -158,25 +136,25 @@ Use whatever languages you are comfortable with. The more the better, but Englis
 > en: My Dark Theme
 > ```
 >
-> Running the command on that file will complete it with every other language Seelen UI supports. If your source text is
+> Running the command on that file will complete it with every other language MAC UI supports. If your source text is
 > not in English, pass the language code explicitly:
 >
 > ```bash
-> slu resource translate i18n/display_name.yml es
+> macui-cli resource translate i18n/display_name.yml es
 > ```
 >
 > Run the command once per translation file. Always review the results — machine translations can be inaccurate.
 >
 > `displayName`/`description` are just two examples of a `ResourceText` field — the same type and the same
-> `slu
+> `macui-cli
 > resource translate` workflow apply to every user-facing label, description, and tooltip across widgets, themes,
-> plugins, and shortcuts. See [ResourceText](./resource-text) for the full reference.
+> plugins, and shortcuts. See [ResourceText](./resource-text.md) for the full reference.
 
 ---
 
 ## 6. Extended YAML — Splitting Your Files
 
-Resource files are written in YAML. Seelen UI extends standard YAML with two special tags that let you pull in content
+Resource files are written in YAML. MAC UI extends standard YAML with two special tags that let you pull in content
 from other files. This keeps your main `metadata.yml` clean and each piece of content in its own focused file.
 
 ### `!include` — embed a file as text
@@ -196,8 +174,8 @@ Typical uses:
 ```yaml
 # A theme inserting its stylesheets
 styles:
-  "@seelen/fancy-toolbar": !include styles/toolbar.scss
-  "@seelen/weg": !include styles/weg.css
+  "@macui/fancy-toolbar": !include styles/toolbar.scss
+  "@macui/weg": !include styles/weg.css
 
 # A plugin inserting its JavaScript
 plugin:
@@ -243,7 +221,7 @@ themselves parsed with the same rules, so you can use `!include` and `!extend` i
 
 ## 7. Folder Structure
 
-A resource can be a single `metadata.yml` file, but for anything real you will want a folder. Seelen UI looks for an
+A resource can be a single `metadata.yml` file, but for anything real you will want a folder. MAC UI looks for an
 entrypoint file inside the folder by checking these names in order: `metadata.yml`, `metadata.yaml`, `index.yml`,
 `mod.yml`, `main.yml` (and their `.json` variants).
 
@@ -269,70 +247,52 @@ though following a consistent layout (like the one above) makes maintenance easi
 
 ## 8. Loading and Unloading Resources
 
-While developing a resource you can load it into a running Seelen UI instance directly from any folder on your machine
-using the `slu` CLI — no need to copy files anywhere.
+While developing a resource you can load it into a running MAC UI instance directly from any folder on your machine
+using `macui-cli` — no need to copy files anywhere.
 
 ### Load
 
 ```bash
-slu resource load <kind> <path>
+macui-cli resource load <kind> <path>
 ```
 
-- `<kind>` — one of: `theme`, `widget`, `plugin`, `icon-pack`, `wallpaper`
+- `<kind>` — one of: `widget`, `plugin`, `wallpaper`
 - `<path>` — absolute or relative path to the resource file or folder
 
 Examples:
 
 ```bash
-slu resource load theme ./my-dark-theme
-slu resource load widget C:\Users\me\projects\my-clock
-slu resource load plugin ./my-plugin/mod.yml
+macui-cli resource load widget ./my-clock
+macui-cli resource load widget C:\Users\me\projects\my-clock
+macui-cli resource load plugin ./my-plugin/mod.yml
 ```
 
-The resource is registered immediately and available in Seelen UI settings without restarting the app. **Seelen UI must
+The resource is registered immediately and available in MAC UI settings without restarting the app. **MAC UI must
 be running** for this command to work.
 
 ### Unload
 
 ```bash
-slu resource unload <kind> <path>
+macui-cli resource unload <kind> <path>
 ```
 
 Removes the resource from the registry using the same path you used to load it.
 
 ```bash
-slu resource unload theme ./my-dark-theme
+macui-cli resource unload widget ./my-clock
 ```
 
-> Loaded resources are registered for the current session. After restarting Seelen UI you will need to load them again,
+> Loaded resources are registered for the current session. After restarting MAC UI you will need to load them again,
 > or install them permanently through the settings panel.
 
 ---
 
 ## 9. Bundling for Publication
 
-If you plan to share your resource on the Seelen marketplace, you need to bundle it into a single distributable file
-first. Bundling resolves all `!include` and `!extend` references, compiles SCSS, and produces a self-contained `.yaml`
-file ready to upload to the website.
+Bundle a widget, plugin or wallpaper to share its files and metadata together.
 
-If your resource is for personal use only, bundling is not required — the `load` / `unload` workflow is enough.
+~~~sh
+macui-cli resource bundle widget ./my-clock
+~~~
 
-### Bundle
-
-```bash
-slu resource bundle <kind> <path>
-```
-
-- `<kind>` — one of: `theme`, `widget`, `plugin`, `icon-pack`, `wallpaper`
-- `<path>` — absolute or relative path to the resource file or folder
-
-Examples:
-
-```bash
-slu resource bundle theme ./my-dark-theme
-slu resource bundle widget C:\Users\me\projects\my-clock
-slu resource bundle plugin ./my-plugin/mod.yml
-```
-
-The output file is written next to the resource folder (or file) with the `.yaml` extension. Upload that file through
-the Seelen website to publish or update your resource in the marketplace.
+The CLI writes a timestamped `.maui` file inside the input folder, or beside the input file.

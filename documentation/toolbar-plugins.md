@@ -18,17 +18,17 @@ Implementation: `src/ui/svelte/fancy-toolbar/modules/now-playing/` contains the 
 mount-scoped state and module ID; `src/static/plugins/tb_now_playing/metadata.yml` registers it.
 Only this registered plugin ID uses the built-in renderer, not arbitrary inline items.
 
-This is one concrete example of the generic Plugin mechanism described in [plugin guidelines](./plugin-guidelines):
-`@seelen/fancy-toolbar` is the target widget, and this page documents **its** schema for `plugin`, and **its** rules for
-parsing and executing that data. None of this is special-cased in Seelen UI's core — the toolbar widget owns all of it.
+This is one concrete example of the generic Plugin mechanism described in [plugin guidelines](./plugin-guidelines.md):
+`@macui/fancy-toolbar` is the target widget, and this page documents **its** schema for `plugin`, and **its** rules for
+parsing and executing that data. None of this is special-cased in MAC UI's core — the toolbar widget owns all of it.
 
 ---
 
 ## 1. The `plugin` Payload — `ToolbarItem`
 
 ```yaml title="src/static/widgets/notifications/toolbar-plugin.yml"
-id: "@seelen/tb-notifications"
-target: "@seelen/fancy-toolbar"
+id: "@macui/tb-notifications"
+target: "@macui/fancy-toolbar"
 plugin:
   scopes:
     - Notifications
@@ -40,7 +40,7 @@ plugin:
   badge: "return count > 0 ? count : null"
   tooltip: 'return [t("placeholder.notifications"), ": ", count]'
   onClickV2: |-
-    trigger("@seelen/notifications");
+    trigger("@macui/notifications");
 ```
 
 The full field set (`scopes`, `template`, `render`, `canvasSize`, `tooltip`, `badge`, `onClick`/`onClickV2`,
@@ -186,7 +186,7 @@ sparklines, etc.) instead of composing `icon()`/`Image()`/`Button()`/`Group()` e
 takes priority over `template` for the item's main content — `template` is ignored in that case. `tooltip`, `badge`, and
 the action scripts are unaffected and keep working exactly as described elsewhere on this page.
 
-Unlike the dock (see [Dock Plugins — §2](./dock-plugins#2-render)), toolbar items have no fixed size — width is normally
+Unlike the dock (see [Dock Plugins — §2](./dock-plugins.md#2-render)), toolbar items have no fixed size — width is normally
 intrinsic to content — so a `render`-based item needs an explicit width to give the canvas something to draw into:
 
 - `canvasSize` (`number`, optional) — width in **pixels** of the canvas. If omitted, the item is drawn square (width =
@@ -197,7 +197,7 @@ intrinsic to content — so a `render`-based item needs an explicit width to giv
 The scope contract for `render` is otherwise identical to the dock's: it runs with the resolved `scopes`/`remoteData`
 plus `isDarkMode`, `systemTokens`/`themeTokens` (CSS custom-property color values as plain strings), and a `canvas`
 object (`{ getContext(contextId), width, height }`). See
-[Dock Plugins — §2.1](./dock-plugins#21-drawing-onto-the-canvas-default) for the full drawing API and an example that
+[Dock Plugins — §2.1](./dock-plugins.md#21-drawing-onto-the-canvas-default) for the full drawing API and an example that
 draws with `ctx.arc/lineTo/stroke/fill`.
 
 ```yaml
@@ -212,11 +212,11 @@ plugin:
 Run with `{ ...resolvedScopes, ...resolvedRemoteData, invoke, open, trigger }`. Return value is ignored — these are
 fire-and-forget handlers.
 
-- `invoke(command, args)` — **whitelisted**: only a small allow-list of `SeelenCommand`s can be called this way (e.g.
+- `invoke(command, args)` — **whitelisted**: only a small allow-list of `MacUiCommand`s can be called this way (e.g.
   `SwitchWorkspace`, `SetVolumeLevel`, `OpenFile`). This is not the full command surface — it exists so toolbar items
   can trigger a handful of safe system actions without a full IPC bridge.
 - `open(path)` — opens a file, URL, or `ms-settings:` shell URI with the OS default handler.
-- `trigger(widgetId)` — pops up another widget (typically a `Popup`-preset widget like `@seelen/bluetooth-popup`)
+- `trigger(widgetId)` — pops up another widget (typically a `Popup`-preset widget like `@macui/bluetooth-popup`)
   anchored at this toolbar item's screen position. This is how toolbar items open their associated popups.
 
 ```yaml title="src/static/widgets/bluetooth-popup/toolbar-plugin.yml"
@@ -226,7 +226,7 @@ plugin:
     return "Bluetooth";
   template: !include plugin.js
   onClickV2: |-
-    trigger("@seelen/bluetooth-popup");
+    trigger("@macui/bluetooth-popup");
 ```
 
 Using `open()`:
@@ -251,5 +251,5 @@ A plain object merged onto the item's container as inline styles, keyed like a R
 ## 6. Referencing an Installed Plugin vs. Writing Inline
 
 In the Fancy Toolbar's own settings, a toolbar item slot accepts either an inline `ToolbarItem` object (as shown above)
-or a plain string — the `id` of an already-installed `Plugin` resource targeting `@seelen/fancy-toolbar`. Both forms
+or a plain string — the `id` of an already-installed `Plugin` resource targeting `@macui/fancy-toolbar`. Both forms
 resolve to the exact same `ToolbarItem` shape by the time it reaches the execution engine described in section 4.

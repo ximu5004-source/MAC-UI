@@ -1,8 +1,8 @@
 # Supported Languages
 
-Seelen UI maintains a single, authoritative list of the languages it supports across the app: the Settings language
+MAC UI maintains a single, authoritative list of the languages it supports across the app: the Settings language
 picker, `i18n/translations/` locale files, and the
-[`slu resource translate`](./resource-text#4-translating-with-the-slu-cli) command all draw from this same list.
+[`macui-cli resource translate`](./resource-text.md#4-translating-with-macui-cli) command all draw from this same list.
 
 ## Where it's defined
 
@@ -27,12 +27,12 @@ libs/core/src/constants/mod.ts
 
 ## Why this matters for resources
 
-Anything that consumes "which languages does Seelen UI support" — the Settings language dropdown, and the
-`slu resource translate` command described in [ResourceText](./resource-text) — reads from this list. Adding a language
+Anything that consumes "which languages does MAC UI support" — the Settings language dropdown, and the
+`macui-cli resource translate` command described in [ResourceText](./resource-text.md) — reads from this list. Adding a language
 here automatically:
 
 - Makes it selectable in the Settings language picker (once a matching locale file exists under `i18n/translations/`).
-- Makes `slu resource translate` fill it in for every `ResourceText` field in a resource, with no changes needed on the
+- Makes `macui-cli resource translate` fill it in for every `ResourceText` field in a resource, with no changes needed on the
   resource author's side.
 
 Because both frontend and CLI derive from the same Rust source, the list never drifts between "languages the UI offers"
