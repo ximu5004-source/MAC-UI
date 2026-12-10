@@ -1,20 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg-gradient" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="10%" stop-color="#fff" />
-      <stop offset="100%" stop-color="#666" />
-    </linearGradient>
-  </defs>
-
-  <rect x="0" y="0" width="256" height="256" fill="url(#bg-gradient)" />
-
-  <g stroke="#000" stroke-linecap="round" fill="none" transform="translate(128,128) scale(0.7) translate(-128,-128)">
-    <line x1="40" y1="103" x2="40" y2="153" stroke-width="16" />
-    <line x1="69" y1="68" x2="69" y2="188" stroke-width="16" />
-    <line x1="98" y1="78" x2="98" y2="178" stroke-width="16" />
-    <line x1="127" y1="53" x2="127" y2="203" stroke-width="16" />
-    <line x1="156" y1="73" x2="156" y2="183" stroke-width="16" />
-    <line x1="185" y1="63" x2="185" y2="193" stroke-width="16" />
-    <line x1="214" y1="103" x2="214" y2="153" stroke-width="16" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<rect x="4" y="4" width="56" height="56" rx="15" fill="#294f63"/>
+  <path d="M4 41c13-14 27-7 36-16 7-6 14-7 20-7v27a15 15 0 0 1-15 15H19A15 15 0 0 1 4 45z" fill="#337b84"/>
+  <path d="M26 24v15.2a8 8 0 1 0 4.5 7.1V29.1l13-3v9.5a8 8 0 1 0 4.5 7.1V17.4z" fill="#f0fff4"/>
 </svg>

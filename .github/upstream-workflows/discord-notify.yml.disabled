@@ -44,14 +44,11 @@ jobs:
             if (body.length > 4096) body = body.slice(0, 4093) + '...';
 
             const payload = {
-              username: 'Seelen',
-              avatar_url: 'https://raw.githubusercontent.com/eythaann/Seelen-UI/master/documentation/images/logo_with_margins.png',
               embeds: [{
                 title: release.name || tag,
                 description: body,
                 url: release.html_url,
                 color: 5814783,
-                footer: { text: 'Seelen Inc.' },
               }],
             };
 

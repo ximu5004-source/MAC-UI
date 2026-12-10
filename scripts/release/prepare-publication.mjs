@@ -41,7 +41,7 @@ for (const relative of candidates) {
     sha256: createHash('sha256').update(copied).digest('hex') });
 }
 
-for (const required of ['LICENSE', 'NOTICE.md', 'README.md', 'README.zh-CN.md', 'README.upstream.md', 'Cargo.lock', 'package-lock.json', 'documentation/releases/3.0.1.md']) {
+for (const required of ['LICENSE', 'NOTICE.md', 'README.md', 'README.zh-CN.md', 'SOURCE-PROVENANCE.json', 'Cargo.lock', 'package-lock.json', 'documentation/releases/3.0.1.md']) {
   if (!files.some(file => file.path === required)) throw new Error(`Missing publication source: ${required}`);
 }
 for (const readme of ['README.md', 'README.zh-CN.md']) {
