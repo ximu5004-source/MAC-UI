@@ -44,18 +44,17 @@ for (const relative of candidates) {
 for (const required of ['LICENSE', 'NOTICE.md', 'README.md', 'README.zh-CN.md', 'README.upstream.md', 'Cargo.lock', 'package-lock.json', 'documentation/releases/3.0.1.md']) {
   if (!files.some(file => file.path === required)) throw new Error(`Missing publication source: ${required}`);
 }
-for (const image of ['desktop-overview', 'desktop-stacks', 'launchpad', 'control-center', 'power-session', 'desktop-settings', 'dock-settings']) {
-  if (!files.some(file => file.path === `documentation/images/mac-ui/${image}.png`)) throw new Error(`Missing redacted image: ${image}`);
+for (const readme of ['README.md', 'README.zh-CN.md']) {
+  const markdown = readFileSync(path.join(output, readme), 'utf8');
+  for (const [, image] of markdown.matchAll(/!\[[^\]]*\]\((documentation\/images\/[^)]+)\)/g)) {
+    if (!files.some(file => file.path === image)) throw new Error(`Missing screenshot in ${readme}: ${image}`);
+  }
 }
 
-const upstreamBase = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-writeFileSync(path.join(output, 'SOURCE-PROVENANCE.json'), JSON.stringify({
-  product: 'MAC UI', version, maintainer: 'JONA',
-  upstream: 'https://github.com/eythaann/Seelen-UI', upstreamBase,
-  note: 'Source snapshot of MAC UI modifications. Upstream CI recipes are preserved as inert references; certificates, private signing keys, build outputs and local installer copies are excluded.',
-}, null, 2) + '\n');
+const provenance = JSON.parse(readFileSync(path.join(output, 'SOURCE-PROVENANCE.json'), 'utf8'));
+if (provenance.version !== version) throw new Error('Source provenance version must match the package version');
 writeFileSync(path.join(output, '..', `MAC-UI-${version}-publication-manifest.json`), JSON.stringify({
-  version, upstreamBase, files, excluded,
+  version, sourceCommit: provenance.sourceCommit, upstreamBase: provenance.upstreamBase, files, excluded,
 }, null, 2) + '\n');
 console.log(JSON.stringify({ version, output, files: files.length,
   totalBytes: files.reduce((total, file) => total + file.bytes, 0),
