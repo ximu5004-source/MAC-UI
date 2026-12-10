@@ -120,6 +120,15 @@ namespace MacUI.Desktop.Native
             menu.Items.Add(new Separator());
             menu.Items.Add(Glass.Item(Model.T("organize.now"), Organize));
             menu.Items.Add(Glass.Item(Model.T("arrange.name"), delegate { Model.Patch(new Dictionary<string, object> { { "arrangeMode", "name" } }); }));
+            var widgets = new MenuItem { Header = Model.T("widgets.title") };
+            foreach (string kind in DesktopCards.Kinds)
+            {
+                string key = kind;
+                var option = Glass.Item(Model.T("widgets." + key), delegate { ToggleCard(key); });
+                option.IsChecked = Json.Flag(Json.Map(Model.Data, "desktopWidgets"), key);
+                widgets.Items.Add(option);
+            }
+            menu.Items.Add(widgets);
             menu.Items.Add(Glass.Item(Model.T("controls_label"), OpenSettings, !Preview));
             menu.Items.Add(Glass.Item(Model.T("menu.refresh"), Refresh));
             menu.Items.Add(Glass.Item(Model.T("backup.create"), delegate { Model.Store.Snapshot(); }));
@@ -128,9 +137,15 @@ namespace MacUI.Desktop.Native
             if (Preview) menu.Items.Add(Glass.Item(Model.Text["native.close_preview"], RequestStop));
             menu.PlacementTarget = window; menu.IsOpen = true;
         }
+        private void ToggleCard(string kind)
+        {
+            var settings = Json.Map(Model.Data, "desktopWidgets");
+            settings[kind] = !Json.Flag(settings, kind);
+            Model.Save();
+        }
         internal NativeMenuItem[] DesktopCommands(DesktopWindow window)
         {
-            return new[] {
+            var commands = new List<NativeMenuItem> {
                 new NativeMenuItem(Model.T("boxes.create"), delegate { CreateBox(window); }),
                 new NativeMenuItem(Model.T("organize.now"), Organize),
                 new NativeMenuItem(Model.T("snap_grid"), delegate { Model.Patch(new Dictionary<string, object> { { "snapToGrid", !Json.Flag(Model.Data, "snapToGrid", true) } }); }) { Checked = Json.Flag(Model.Data, "snapToGrid", true) },
@@ -141,6 +156,13 @@ namespace MacUI.Desktop.Native
                 new NativeMenuItem(Model.T("backup.create"), delegate { Model.Store.Snapshot(); }),
                 new NativeMenuItem(Model.T("backup.restore_manual"), delegate { Model.Store.Restore(true); Model.Notify(); }) { Enabled = File.Exists(Path.Combine(Model.Store.DirectoryPath, "desktop-shell.manual-backup.json")) }
             };
+            commands.Add(new NativeMenuItem(null));
+            commands.Add(new NativeMenuItem(Model.T("widgets.title")) {
+                Children = DesktopCards.Kinds.Select(key => new NativeMenuItem(Model.T("widgets." + key), delegate { ToggleCard(key); }) {
+                    Checked = Json.Flag(Json.Map(Model.Data, "desktopWidgets"), key)
+                }).ToArray()
+            });
+            return commands.ToArray();
         }
         internal void CreateBox(DesktopWindow owner)
         {

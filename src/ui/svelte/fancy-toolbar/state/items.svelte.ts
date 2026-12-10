@@ -124,7 +124,7 @@ export function restoreStateToDefault() {
       },
       "@default/focused-app-title" as PluginId,
     ],
-    center: ["@macui/tb-calendar-popup" as PluginId],
+    center: ["@macui/tb-dynamic-island" as PluginId, "@macui/tb-calendar-popup" as PluginId],
     right: [
       NOW_PLAYING_PLUGIN_ID,
       "@macui/tb-system-tray" as PluginId,

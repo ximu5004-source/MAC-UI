@@ -59,6 +59,15 @@ namespace MacUI.Desktop.Native
         [DllImport("shell32", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool ShellExecuteEx(ref EXECUTE info);
         [DllImport("user32")] private static extern IntPtr CreatePopupMenu();
         [DllImport("user32")] private static extern bool DestroyMenu(IntPtr menu);
+        [DllImport("user32")] private static extern int GetMenuItemCount(IntPtr menu);
+        [DllImport("user32", CharSet = CharSet.Unicode)] private static extern bool GetMenuItemInfo(IntPtr menu, uint item, bool byPosition, ref MENUITEM info);
+        [StructLayout(LayoutKind.Sequential)] private struct MENUITEM
+        {
+            internal uint Size, Mask, Type, State, Id;
+            internal IntPtr Submenu, CheckedBitmap, UncheckedBitmap, Data, Text;
+            internal uint TextLength;
+            internal IntPtr Bitmap;
+        }
         [DllImport("user32")] private static extern uint TrackPopupMenuEx(IntPtr menu, uint flags, int x, int y, IntPtr owner, IntPtr parameters);
         [DllImport("user32", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool AppendMenu(IntPtr menu, uint flags, UIntPtr id, string text);
         private static void Append(IntPtr menu, NativeMenuItem[] items, Dictionary<uint, Action> actions, ref uint id)
@@ -111,7 +120,37 @@ namespace MacUI.Desktop.Native
         {
             uint flags = background ? 0u : 0x10u | 0x80u;
             if (extended) flags |= 0x100;
-            Win32.Check(context.QueryContextMenu(menu, 0, 1, 0x7FFF, flags));
+            int result = context.QueryContextMenu(menu, 0, 1, 0x7FFF, flags);
+            // Explorer can return E_INVALIDARG after filling its desktop menu. Keep
+            // that menu and its command handler when the native structure is usable.
+            if (result == unchecked((int)0x80070057) && background && context is IContextMenu2 && HasUsableDesktopMenu(menu)) return;
+            Win32.Check(result);
+        }
+        internal static bool HasUsableDesktopMenu(IntPtr menu)
+        {
+            var commands = new HashSet<uint>(); var visited = new HashSet<IntPtr>();
+            int submenus = 0, populatedSubmenus = 0;
+            if (!InspectMenu(menu, commands, visited, 0, ref submenus, ref populatedSubmenus)) return false;
+            return submenus >= 3 && populatedSubmenus >= 2 && commands.Count >= 8;
+        }
+        private static bool InspectMenu(IntPtr menu, HashSet<uint> commands, HashSet<IntPtr> visited, int depth, ref int submenus, ref int populatedSubmenus)
+        {
+            if (depth > 16 || !visited.Add(menu)) return false;
+            int count = GetMenuItemCount(menu);
+            if (count < 0 || count > 4096) return false;
+            for (uint index = 0; index < count; index++)
+            {
+                var item = new MENUITEM { Size = (uint)Marshal.SizeOf(typeof(MENUITEM)), Mask = 0x100 | 0x2 | 0x4 };
+                if (!GetMenuItemInfo(menu, index, true, ref item)) return false;
+                if ((item.Type & 0x800) != 0) continue;
+                if (item.Submenu != IntPtr.Zero)
+                {
+                    if (depth == 0) { submenus++; if (GetMenuItemCount(item.Submenu) >= 3) populatedSubmenus++; }
+                    if (!InspectMenu(item.Submenu, commands, visited, depth + 1, ref submenus, ref populatedSubmenus)) return false;
+                }
+                else if (item.Id == 0 || item.Id > 0x7FFF || !commands.Add(item.Id)) return false;
+            }
+            return true;
         }
         private static bool ShowContext(Window window, string[] paths, string title, NativeMenuItem[] items)
         {

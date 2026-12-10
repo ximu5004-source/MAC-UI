@@ -47,6 +47,7 @@ function normalizeSettings(definitions = []) {
   });
 }
 const widgets = [
+  "dynamic-island",
   "desktop-shell",
   "weg",
   "toolbar",
@@ -246,6 +247,7 @@ try {
           }
           if (["state_get_default_settings", "state_get_settings"].includes(command)) return structuredClone(data);
           if (command === "state_get_widgets") return widgets;
+          if (command === "trigger_widget") { window.lastTrigger = args.payload; return; }
           if (command === "get_system_colors") {
             return Object.fromEntries(
               [
@@ -406,6 +408,12 @@ try {
   );
   assert.ok(await page.locator("main").evaluate((element) => element.scrollTop > 0));
   await navigate("/desktop");
+  for (const [key, name] of [["weather", "天气"], ["tasks", "待办事项"], ["calendar", "日历"], ["clock", "时钟"], ["widgetPositionsLocked", "锁定小组件位置"]]) {
+    const toggle = page.getByRole("switch", { name, exact: true });
+    await toggle.click();
+    await page.waitForFunction(key => window.desktopControls[key] === true, key);
+    assert.equal(await toggle.getAttribute("aria-checked"), "true");
+  }
   const transparency = page.getByRole("slider", { name: "玻璃透明度", exact: true });
   await transparency.focus();
   await page.keyboard.press("End");
@@ -485,6 +493,20 @@ try {
     assert.ok(bounds.content <= bounds.width + 2);
   }
   await page.setViewportSize({ width: 1000, height: 740 });
+  await navigate("/");
+  await page.getByRole("link", { name: /顶部栏与通知.*灵动岛/ }).click();
+  await page.getByRole("heading", { name: "灵动岛", exact: true }).waitFor();
+  const islandHover = page.getByRole("switch", { name: "悬停展开", exact: true });
+  assert.equal(await islandHover.getAttribute("aria-checked"), "false");
+  assert.equal(await page.getByRole("spinbutton", { name: "悬停延迟（毫秒）" }).inputValue(), "350");
+  assert.equal(await page.getByRole("switch", { name: "展开时轻微回弹" }).getAttribute("aria-checked"), "true");
+  await page.getByRole("combobox", { name: "动画速度" }).waitFor();
+  await page.getByRole("combobox", { name: "空闲胶囊显示" }).waitFor();
+  await islandHover.click();
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  assert.equal(await page.evaluate(() => window.lastSaved.byWidget["@macui/dynamic-island"].openOnHover), true);
+  await page.getByRole("button", { name: "打开灵动岛", exact: true }).click();
+  assert.equal(await page.evaluate(() => window.lastTrigger.id), "@macui/dynamic-island");
   await navigate("/toolbar?section=flyouts");
   const messages = page.getByRole("switch", { name: "新消息提醒", exact: true });
   await messages.waitFor();
@@ -521,10 +543,17 @@ try {
   await page.getByRole("button", { name: "原版玻璃", exact: true }).click();
   assert.equal(await page.evaluate(() => window.lastSaved.byWidget["@macui/settings"].colorScheme), "light");
   await page.keyboard.press("Control+k");
-  await page.getByRole("dialog").getByRole("textbox").fill("通知");
+  const searchInput = page.getByRole("dialog").getByRole("textbox");
+  await page.waitForFunction(() => document.activeElement?.matches('[role="dialog"] input'));
+  await searchInput.fill("灵动岛");
+  await page.locator('#settings-search-results a[href*="section=dynamic-island"]').first().waitFor();
+  await searchInput.fill("通知");
+  const firstResult = page.locator("#settings-search-results a").first();
+  assert.ok((await firstResult.getAttribute("href")).includes("/toolbar"));
   await page.keyboard.press("ArrowDown");
+  assert.ok(await firstResult.evaluate((link) => link === document.activeElement));
   await page.keyboard.press("Enter");
-  assert.ok(page.url().includes("/toolbar"));
+  await page.waitForURL((url) => url.hash.startsWith("#/toolbar"));
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");

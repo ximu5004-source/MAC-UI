@@ -370,6 +370,7 @@ mod tests {
             assert!(supports_frosted_widget(id));
         }
         for id in [
+            "@macui/dynamic-island",
             "@third-party/widget",
             "@macui/notifications?other=true",
             "@macui/calendar-popup?other=true",

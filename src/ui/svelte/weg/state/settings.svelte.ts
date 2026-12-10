@@ -8,6 +8,7 @@ import { settings as _settings } from "./getters.svelte.ts";
 import { dateState } from "libs/ui/svelte/runes/date.svelte.ts";
 import { normalizeDockSize } from "libs/ui/utils/dockSize";
 
+let pointerOverDock = $state(false);
 let isWidgetReady = $state(false);
 const settings = $derived(_settings.value.byWidget["@macui/weg"]);
 
@@ -125,6 +126,10 @@ class SettingsState {
     return origin;
   });
 
+  get pointerOverDock() {
+    return pointerOverDock;
+  }
+
   get isReady() {
     return isWidgetReady;
   }
@@ -217,18 +222,16 @@ $effect.root(() => {
   $effect(() => {
     if (isTouchPrimary.value) return;
 
-    let unlisten: (() => void) | null = null;
-    declareDocumentAsLayeredHitbox({
+    const listener = declareDocumentAsLayeredHitbox({
+      movingElement: document.getElementById("root"),
+      onPointerOverChange: over => { pointerOverDock = over; },
+      shouldAllowMouseEvent: element => !!element.closest("#root"),
       getPhysicalRect: () => {
         const r = widgetRect.webviewRect;
         return { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top };
       },
-    }).then((unlistenFn) => {
-      unlisten = unlistenFn;
     });
-
-    return () => {
-      unlisten?.();
-    };
+    listener.catch(console.error);
+    return () => { void listener.then(unlisten => unlisten()).catch(console.error); };
   });
 });

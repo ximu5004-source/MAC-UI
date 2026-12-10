@@ -29,6 +29,8 @@
   import { prefersDarkColorScheme } from "libs/ui/svelte/runes/DarkMode.svelte.ts";
   import { CssHandled } from "libs/ui/svelte/utils/animations.ts";
   import CommunicationTray from "./CommunicationTray.svelte";
+  import DynamicIsland from "./DynamicIsland.svelte";
+  import { islandId } from "../../dynamic-island/state.svelte";
   import NowPlaying from "../modules/now-playing/NowPlaying.svelte";
   import { NOW_PLAYING_PLUGIN_ID } from "../modules/now-playing/module.ts";
   import { isPrimaryToolbarClick, isToolbarActivationKey } from "../activation.ts";
@@ -198,7 +200,11 @@
   });
 </script>
 
-{#if pluginId === NOW_PLAYING_PLUGIN_ID}
+{#if pluginId === "@macui/tb-dynamic-island"}
+  {#if settingsState.allByWidget[islandId]?.enabled !== false}
+    <DynamicIsland id={self.id} {sortable} style={itemStyle} oncontextmenu={handleContextMenu} />
+  {/if}
+{:else if pluginId === NOW_PLAYING_PLUGIN_ID}
   <NowPlaying id={self.id} {pluginId} {sortable} style={itemStyle} oncontextmenu={handleContextMenu} />
 {:else if !fetching && (content || self.render)}
   {#if self.id === "@macui/tb-system-tray"}<CommunicationTray />{/if}

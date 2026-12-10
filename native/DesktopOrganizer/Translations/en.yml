@@ -1,4 +1,32 @@
 desktop_shell:
+  widgets:
+    clock: "Clock"
+    day_progress: "Day progress"
+    title: "Desktop widgets"
+    weather: "Weather"
+    tasks: "Reminders"
+    calendar: "Calendar"
+    move: "Drag to move widgets"
+    choose_city: "Choose a city"
+    city: "City name"
+    search: "Search"
+    no_city: "No matching city"
+    select_result: "Choose a city from the results."
+    loading: "Loading…"
+    offline: "Weather unavailable · retrying"
+    updated: "Updated {0}"
+    range: "{0}   H {1:0}°   L {2:0}°"
+    clear: "Clear"
+    cloud: "Cloudy"
+    fog: "Fog"
+    snow: "Snow"
+    storm: "Thunderstorms"
+    rain: "Rain"
+    unknown: "Weather"
+    new_task: "Add reminder"
+    no_tasks: "No reminders"
+    task_title: "Reminder title"
+    remove: "Remove reminder"
   native_order: Arrange icons
   apply_order: Apply order
   cancel_order: Cancel

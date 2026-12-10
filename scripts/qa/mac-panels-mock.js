@@ -138,7 +138,7 @@
     ? null
     : { ssid: "MAC UI Hotspot", state: "off", password: "fixture-only", clients: [], band: "Auto" };
   const tray = empty ? [] : Array.from({ length: params.has("long") ? 40 : 13 }, (_, i) => ({
-    stable_id: { guid: `fixture-${i}` },
+    stable_id: { Guid: `fixture-${i}` },
     tooltip: i === 0 ? "微信" : `后台应用 ${i}`,
     executable: i === 0 ? "WeChat.exe" : `Fixture${i}.exe`,
     icon_path: icon(i === 0 ? "W" : String(i), i === 0 ? "#13b762" : "#5570a1"),
@@ -146,6 +146,7 @@
     is_visible: i < 4,
     notification: null,
   }));
+  window.emitFixtureEvent = emit;
   window.__MACUI_WIDGET = { id: `@macui/${panel}`, settings: [] };
   window.__MACUI_WIDGET_INSTANCE = {
     id: `@macui/${panel}`,
@@ -161,6 +162,23 @@
     window: { onFocusChanged: async () => () => {}, isVisible: async () => true, setResizable: noop },
     webview: { listen: async () => () => {} },
   };
+  if (panel === "dynamic-island") {
+    const widget = window.__MACUI_WIDGET_INSTANCE;
+    let options;
+    widget.init = async value => { options = value; };
+    window.openIslandFixture = async (payload = {}) => {
+      window.islandFixtureFocused = options.focusPopupOnShow(payload);
+      await options.beforePopupShow(payload);
+      window.islandFixturePlacement = payload;
+      delete document.documentElement.dataset.widgetHidden;
+    };
+    widget.ready = () => window.openIslandFixture();
+    widget.hide = async () => {
+      document.documentElement.dataset.widgetHidden = "";
+      status("hide", {});
+    };
+    addEventListener("keydown", e => { if (e.key === "Escape") void widget.hide(); });
+  }
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "fixture" }, currentWebview: { label: "fixture" } },
     transformCallback: (callback) => {
@@ -192,7 +210,19 @@
           throw new Error("Browser QA has no Windows backdrop composition; CSS preview only");
         case "get_frosted_wallpaper_luminance":
           return (args.rects || []).map(() => params.has("dark-wallpaper") ? .03 : .4);
+        case "get_mouse_position": return [0, 0];
+        case "get_system_cores": return [{ brand: "Fixture CPU", usage: 15 }, { brand: "Fixture CPU", usage: 35 }];
+        case "get_system_memory": return { total: 16 * 2 ** 30, free: 6 * 2 ** 30 };
+        case "get_system_gpu_usage":
+          window.fixtureGpuReads = (window.fixtureGpuReads || 0) + 1;
+          return window.fixtureGpu === undefined ? 38 : window.fixtureGpu;
+        case "get_system_network": return [{ name: "Fixture", received: 2097152, transmitted: 8192 }];
+        case "state_write_settings":
+          sessionStorage.setItem("fixture-settings", JSON.stringify(args.settings));
+          emit("settings-changed", args.settings);
+          return;
         case "state_get_settings":
+          if (sessionStorage.getItem("fixture-settings")) return JSON.parse(sessionStorage.getItem("fixture-settings"));
           return {
             language: params.has("en") ? "en" : "zh-CN",
             activeIconPacks: [],
@@ -236,6 +266,8 @@
           return params.has("dark");
         case "get_system_night_light_enabled":
           return false;
+        case "get_communication_notifications":
+          return [];
         case "get_notifications":
           return structuredClone(notes);
         case "get_notifications_mode":
@@ -289,5 +321,38 @@
       }
       status(command, args); // Only records an action. Does not call the OS or persist anything.
     },
+  };
+})();
+
+(function configureToolbar() {
+  if (!location.pathname.includes("/fancy-toolbar/")) return;
+  const widget = window.__MACUI_WIDGET_INSTANCE;
+  widget.decoded = { monitorId: "fixture-monitor" };
+  widget.windowId = 42;
+  widget.attachPosition = () => {};
+  widget.show = async () => {};
+  const original = window.__TAURI_INTERNALS__.invoke;
+  window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+    switch (command) {
+      case "state_get_settings": {
+        const settings = await original(command, args);
+        settings.dateFormat = "HH:mm";
+        settings.byWidget["@macui/fancy-toolbar"] = { itemSize: 24, margin: 0, padding: 2, position: "Top", hideMode: "Never" };
+        return settings;
+      }
+      case "get_virtual_desktops": return { monitors: { "fixture-monitor": {} }, switching: false };
+      case "get_mouse_position": return [0, 0];
+      case "get_focused_app": return { hwnd: 12, ownerHwnd: 0 };
+      case "debug_get_widgets_statuses": case "get_user_app_windows": return [];
+      case "state_get_plugins": return ["@macui/tb-dynamic-island", "@macui/tb-calendar-popup"].map(id => ({
+        id, target: "@macui/fancy-toolbar", plugin: { scopes: [], template: 'return "Clock"', style: {}, remoteData: {} },
+      }));
+      case "get_user_app_windows_colors": return {};
+      case "state_get_toolbar_items": return {
+        left: [], center: location.search.includes("island") ? ["@macui/tb-dynamic-island", "@macui/tb-calendar-popup"] : [], right: [{ id: "@macui/tb-system-tray", scopes: [], template: 'return "Tray"', style: {}, remoteData: {} }],
+        isReorderDisabled: true,
+      };
+      default: return original(command, args);
+    }
   };
 })();

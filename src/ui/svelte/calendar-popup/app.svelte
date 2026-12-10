@@ -4,6 +4,7 @@
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import { t } from "./i18n";
   import moment from "moment";
+  let { embedded = false, onSelectDate }: { embedded?: boolean; onSelectDate?: (day: string) => void } = $props();
 
   const today = moment();
 
@@ -14,8 +15,10 @@
   // svelte-ignore state_referenced_locally
   let selectedDate = $state(moment().locale(momentLang));
   $effect(() => {
-    date = moment().locale(momentLang);
-    selectedDate = moment().locale(momentLang);
+    const current = moment().locale(momentLang);
+    date = current;
+    selectedDate = current.clone();
+    onSelectDate?.(current.format("YYYY-MM-DD"));
   });
 
   const weekDays = $derived.by(() => {
@@ -36,6 +39,7 @@
   function handleToday() {
     date = moment().locale(momentLang);
     selectedDate = moment().locale(momentLang);
+    onSelectDate?.(selectedDate.format("YYYY-MM-DD"));
   }
 
   function toggleViewMode() {
@@ -45,6 +49,7 @@
   function handleDateSelect(day: moment.Moment) {
     selectedDate = day.clone();
     date = day.clone();
+    onSelectDate?.(day.format("YYYY-MM-DD"));
   }
 
   function handleMonthSelect(month: moment.Moment) {
@@ -95,18 +100,18 @@
   });
 
   $effect(() => {
-    Widget.getCurrent().ready();
+    if (!embedded) Widget.getCurrent().ready();
   });
 </script>
 
 <svelte:window onkeydown={(event) => {
-  if (event.key === "Escape" && !event.repeat && !event.defaultPrevented) {
+  if (!embedded && event.key === "Escape" && !event.repeat && !event.defaultPrevented) {
     event.preventDefault();
     void Widget.getCurrent().hide();
   }
 }} />
 
-<div class="macui-std-popover mac-panel mac-frosted-surface calendar-popup">
+<div class={embedded ? "calendar-popup" : "macui-std-popover mac-panel mac-frosted-surface calendar-popup"}>
   <div class="calendar" onwheel={handleWheel}>
     <!-- Calendar Header -->
     <div class="calendar-header">

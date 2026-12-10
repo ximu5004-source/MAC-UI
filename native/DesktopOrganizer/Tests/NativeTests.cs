@@ -23,7 +23,9 @@ internal static class NativeTests
     }
     [STAThread] private static int Main(string[] arguments)
     {
+        if (arguments.Length == 2 && arguments[0] == "--desktop-widgets") return DesktopCardsTests.Run(arguments[1]);
         if (arguments.Length == 2 && arguments[0] == "--visual") return VisualTests.Run(arguments[1]);
+        if (arguments.Length == 2 && arguments[0] == "--menu-ui") return MenuUiTests.Run(arguments[1]);
         if (arguments.Length == 1 && arguments[0] == "--glass")
         {
             try
@@ -46,6 +48,8 @@ internal static class NativeTests
         Directory.CreateDirectory(directory);
         try
         {
+            assertions += ShellMenuTests.Run();
+            assertions += AtomicWriteTests.Run();
             var config = Path.Combine(directory, "config"); Directory.CreateDirectory(config);
             string original = "{\"schemaVersion\":3,\"arrangeMode\":\"category\",\"customFutureSetting\":{\"value\":7},\"organization\":{\"strategy\":\"deskgo\",\"boxes\":[],\"assignments\":{}}}";
             File.WriteAllText(Path.Combine(config, "desktop-shell.json"), original);

@@ -180,6 +180,7 @@ fn frosted_sampling_allowed(widget_id: &str, count: usize) -> bool {
         && matches!(
             widget_id,
             "@macui/quick-settings"
+                | "@macui/context-menu"
                 | "@macui/apps-menu"
                 | "@macui/media-popup"
                 | "@macui/flyouts"
@@ -241,6 +242,7 @@ mod tests {
     fn frosted_sampling_is_scoped_to_three_opted_in_panels() {
         for id in [
             "@macui/quick-settings",
+            "@macui/context-menu",
             "@macui/apps-menu",
             "@macui/media-popup",
             "@macui/flyouts",

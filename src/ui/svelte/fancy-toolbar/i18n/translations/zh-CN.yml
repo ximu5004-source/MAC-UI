@@ -63,7 +63,13 @@ settings:
   title: 设置
 show_desktop: 显示桌面
 communication:
-  label: 后台通讯软件
+  unnamed: 未命名托盘应用
+  label: 顶栏应用
   notification: 有新通知，点击打开
   activity: 托盘图标有动态，点击查看
   running: 后台运行中
+
+island:
+  title: 灵动岛
+  finished: 专注完成
+  break_finished: 休息结束

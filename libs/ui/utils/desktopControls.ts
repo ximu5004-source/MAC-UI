@@ -3,6 +3,11 @@ export const DESKTOP_CONTROLS_RESPONSE = "macui-desktop-controls-response";
 export const DESKTOP_CONTROLS_CHANGED = "macui-desktop-controls-changed";
 
 export interface DesktopControls {
+  weather: boolean;
+  tasks: boolean;
+  calendar: boolean;
+  clock: boolean;
+  widgetPositionsLocked: boolean;
   arrangeMode: "name" | "category";
   iconSize: number;
   snapToGrid: boolean;
@@ -37,6 +42,11 @@ export function desktopControls(source: DesktopControls): DesktopControls {
     verticalSpacing,
   } = source;
   return {
+    weather: source.weather,
+    tasks: source.tasks,
+    calendar: source.calendar,
+    clock: source.clock,
+    widgetPositionsLocked: source.widgetPositionsLocked,
     arrangeMode,
     iconSize,
     snapToGrid,
@@ -55,7 +65,7 @@ export function validateDesktopControlsPatch(patch: Partial<DesktopControls>): v
     if (key === "iconSize" && typeof value === "number" && Number.isInteger(value) && value >= 16 && value <= 256) {
       continue;
     }
-    if (["snapToGrid", "showGrid", "layoutLocked", "snapBoxes"].includes(key) && typeof value === "boolean") continue;
+    if (["snapToGrid", "showGrid", "layoutLocked", "snapBoxes", "weather", "tasks", "calendar", "clock", "widgetPositionsLocked"].includes(key) && typeof value === "boolean") continue;
     if (
       ["horizontalSpacing", "verticalSpacing"].includes(key) && typeof value === "number" && Number.isInteger(value) &&
       value >= 0 && value <= 64

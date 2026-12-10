@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { AppNotification, CommunicationNotification } from "@macui/lib/types";
-import { mergeNotificationCenter, NotificationFlyoutTracker } from "./notificationCenter.ts";
+import { isFlyoutNotification, mergeNotificationCenter, NotificationFlyoutTracker } from "./notificationCenter.ts";
 
 const NOW = 1_800_000_000_000;
 function native(id: number, date = NOW, name = "ChatGPT", texts = ["Ready"]): AppNotification {
@@ -170,3 +170,9 @@ for (const app of ["WeChat", "WeCom"]) {
     assert.deepEqual(mergeNotificationCenter([native(2, NOW + 700, app)], [hint]).map(n => n.key), ["windows:2"]);
   });
 }
+
+test("messaging toasts and bridge events stay in history while unrelated apps show a flyout", () => {
+  const history = mergeNotificationCenter([native(1, NOW, "微信"), native(2, NOW, "企业微信"), native(3)], [bridge("4")]);
+  assert.equal(history.length, 4);
+  assert.deepEqual(history.filter(isFlyoutNotification).map(item => item.key), ["windows:3"]);
+});

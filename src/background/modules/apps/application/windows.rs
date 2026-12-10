@@ -280,12 +280,8 @@ impl UserAppsManager {
     }
 }
 
-/// The idea with this module is contain all the logic under the filteriong of windows
-/// that can be considered as applications windows, it means windows that are interactable
-/// for the users.
-///
-/// As windows properties can change, this should be reevaluated on every change.
-pub fn is_interactable_window(window: &Window) -> bool {
+/// Visible, user-facing top-level window, including a minimized application.
+pub(crate) fn is_task_window(window: &Window) -> bool {
     // It must be a visible Window and not cloaked
     if !window.is_window() || !window.is_visible() || window.is_cloaked() {
         return false;
@@ -317,7 +313,11 @@ pub fn is_interactable_window(window: &Window) -> bool {
     // Reject helpers/children before GetWindowText: for a window in this same
     // process it synchronously sends WM_GETTEXT to that window's GUI thread.
     // A Shell extension STA may be busy preparing/destroying such a helper.
-    if window.title().is_empty() {
+    !window.title().is_empty()
+}
+
+pub fn is_interactable_window(window: &Window) -> bool {
+    if !is_task_window(window) {
         return false;
     }
 
@@ -329,7 +329,7 @@ pub fn is_interactable_window(window: &Window) -> bool {
 
     // Internal behaviour for macui ui widgets:
     // Discard unminimizable windows (they have no caption/title bar)
-    if !style.contains(WS_MINIMIZEBOX) && process.is_macui() {
+    if !WindowsApi::get_styles(window.hwnd()).contains(WS_MINIMIZEBOX) && process.is_macui() {
         return false;
     }
 

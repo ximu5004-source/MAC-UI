@@ -8,6 +8,15 @@ namespace MacUI.Desktop.Native
     internal static class DesktopLayout
     {
         internal const double BoxGrid = 20;
+        internal static double GridCoordinate(double desired, double limit, bool snap)
+        {
+            if (snap)
+            {
+                desired = Math.Round(desired / BoxGrid) * BoxGrid;
+                limit = Math.Floor(limit / BoxGrid) * BoxGrid;
+            }
+            return Math.Max(0, Math.Min(desired, limit));
+        }
         internal static Size Cell(DesktopModel model)
         {
             var spacing = Json.Map(model.Data, "iconSpacing");

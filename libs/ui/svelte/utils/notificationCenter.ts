@@ -29,6 +29,12 @@ function messagingIdentity(item: NotificationCenterItem): string | null {
     : communicationApp(`${item.notification.appName} ${item.notification.appUmid}`);
 }
 
+export function isFlyoutNotification(
+  item: NotificationCenterItem,
+): item is Extract<NotificationCenterItem, { source: "windows" }> {
+  return item.source === "windows" && !messagingIdentity(item);
+}
+
 function messagingText(item: NotificationCenterItem): string | null {
   const app = messagingIdentity(item);
   if (!app) return null;

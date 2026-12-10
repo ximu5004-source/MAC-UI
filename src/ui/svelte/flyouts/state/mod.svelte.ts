@@ -1,5 +1,6 @@
 import { invoke, MacUiCommand, MacUiEvent, subscribe } from "@macui/lib";
 import { lazyRune } from "libs/ui/svelte/utils";
+import { isFlyoutNotification } from "libs/ui/svelte/utils/notificationCenter";
 import { communicationNotifications } from "libs/ui/svelte/runes/CommunicationNotifications.svelte";
 
 let shortcutsPaused = $state<boolean | null>(null);
@@ -46,7 +47,7 @@ class State {
     return workspaces.snapshot;
   }
   get notifications() {
-    return communicationNotifications.items;
+    return communicationNotifications.items.filter(isFlyoutNotification);
   }
   get notificationsMode() {
     return communicationNotifications.focusAssistMode;

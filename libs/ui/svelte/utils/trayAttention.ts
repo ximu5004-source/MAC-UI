@@ -21,7 +21,7 @@ export const TRAY_NOTIFICATION_PULSE_MS = 15000;
 export class TrayAttention {
   private observations = new Map<string, Observation>();
 
-  observe(items: readonly TrayObservation[], now: number, baselineNotifications = false) {
+  observe(items: readonly TrayObservation[], now: number, baselineNotifications: boolean | ReadonlySet<string> = false) {
     const present = new Set(items.map((item) => item.id));
     for (const id of this.observations.keys()) if (!present.has(id)) this.observations.delete(id);
     for (const item of items) {
@@ -46,7 +46,9 @@ export class TrayAttention {
         }
       }
       previous.hash = item.hash;
-      if (!baselineNotifications && item.notificationKeys.some((key) => !previous.notificationKeys.has(key))) {
+      if (baselineNotifications !== true && item.notificationKeys.some(key =>
+        !previous.notificationKeys.has(key) && !(baselineNotifications && baselineNotifications.has(key))
+      )) {
         previous.notificationUntil = now + TRAY_NOTIFICATION_PULSE_MS;
       }
       if (item.notificationKeys.length === 0) previous.notificationUntil = 0;

@@ -1,0 +1,14 @@
+.needs-attention .tray-glyph,
+.needs-attention .system-tray-item-icon-box {
+  animation: macui-tray-blink 1.2s linear infinite;
+}
+
+@keyframes macui-tray-blink {
+  0%, 20%, 100% { opacity: 1; }
+  50%, 70% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .needs-attention .tray-glyph,
+  .needs-attention .system-tray-item-icon-box { animation: none; }
+}

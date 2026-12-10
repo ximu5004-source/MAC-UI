@@ -13,10 +13,7 @@ pub(crate) fn restore_route(executable: &str, has_window: bool, tray_icons: usiz
     if has_window {
         return RestoreRoute::Window;
     }
-    let is_messaging = ["wechat.exe", "weixin.exe", "qq.exe", "wxwork.exe"]
-        .iter()
-        .any(|name| executable.eq_ignore_ascii_case(name));
-    if !is_messaging {
+    if !is_messaging_client(executable) {
         return RestoreRoute::Launch;
     }
     match tray_icons {
@@ -26,9 +23,39 @@ pub(crate) fn restore_route(executable: &str, has_window: bool, tray_icons: usiz
     }
 }
 
+pub(super) fn is_messaging_client(executable: &str) -> bool {
+    [
+        "wechat.exe",
+        "weixin.exe",
+        "qq.exe",
+        "wxwork.exe",
+        "wecom.exe",
+    ]
+    .iter()
+    .any(|name| executable.eq_ignore_ascii_case(name))
+}
+
+/// Shell hosts and processes with several independent tray icons need the
+/// clicked icon's own callback. Their topmost window may serve another icon.
+pub(super) fn needs_icon_callback(executable: &str, shared_process: bool) -> bool {
+    shared_process
+        || ["explorer.exe", "rundll32.exe", "dllhost.exe", "svchost.exe"]
+            .iter()
+            .any(|host| executable.eq_ignore_ascii_case(host))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_tray_owners_route_to_the_clicked_icon() {
+        assert!(needs_icon_callback("Explorer.EXE", false));
+        assert!(needs_icon_callback("Weixin.exe", true));
+        assert!(!needs_icon_callback("ChatGPT.exe", false));
+        assert!(is_messaging_client("WXWork.exe"));
+        assert!(!is_messaging_client("WeChatHelper.exe"));
+    }
 
     #[test]
     fn dock_primary_click_never_becomes_an_arbitrary_tray_left_click() {

@@ -3187,7 +3187,7 @@ dependencies = [
 
 [[package]]
 name = "macui"
-version = "4.3.1"
+version = "4.3.8"
 dependencies = [
  "arc-swap",
  "backtrace",
@@ -3254,7 +3254,7 @@ dependencies = [
 
 [[package]]
 name = "macui-core"
-version = "4.3.1"
+version = "4.3.8"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -3280,7 +3280,7 @@ dependencies = [
 
 [[package]]
 name = "macui-hook"
-version = "4.3.1"
+version = "4.3.8"
 dependencies = [
  "macui-ipc",
  "uuid 1.22.0",
@@ -3290,7 +3290,7 @@ dependencies = [
 
 [[package]]
 name = "macui-ipc"
-version = "4.3.1"
+version = "4.3.8"
 dependencies = [
  "clap",
  "interprocess",
@@ -3306,7 +3306,7 @@ dependencies = [
 
 [[package]]
 name = "macui-macros"
-version = "4.3.1"
+version = "4.3.8"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3315,7 +3315,7 @@ dependencies = [
 
 [[package]]
 name = "macui-utils"
-version = "4.3.1"
+version = "4.3.8"
 dependencies = [
  "base64 0.23.1",
  "minisign",

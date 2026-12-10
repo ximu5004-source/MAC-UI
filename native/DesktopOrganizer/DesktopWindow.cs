@@ -142,6 +142,7 @@ namespace MacUI.Desktop.Native
         private HwndSource source;
         private NativeGlass frost;
         private DesktopToolbar toolbar;
+        private DesktopCards cards;
         private Border frame;
         private TextBlock emptyHint;
         private readonly ShellDragImage dragImage = new ShellDragImage();
@@ -212,6 +213,7 @@ namespace MacUI.Desktop.Native
             else
             {
                 root.Children.Add(Icons);
+                cards = new DesktopCards(this); root.Children.Add(cards);
                 Loaded += delegate { toolbar = new DesktopToolbar(this); toolbar.Show(); };
             }
             overlay.Children.Add(marquee); Grid.SetRowSpan(overlay, 2); root.Children.Add(overlay);
@@ -294,6 +296,7 @@ namespace MacUI.Desktop.Native
         }
         internal void Update(DesktopGroup group)
         {
+            if (cards != null) cards.Refresh();
             string focused = Tiles.Where(tile => tile.IsKeyboardFocused).Select(tile => tile.Entry.Key).FirstOrDefault();
             Group = group; if (title != null) title.Text = group.Title + "  ·  " + group.Items.Count;
             if (!Loose)
@@ -380,6 +383,7 @@ namespace MacUI.Desktop.Native
         }
         private void Press(object sender, MouseButtonEventArgs e)
         {
+            if (Hit<DesktopCards>(e.OriginalSource) != null) return;
             if (Hit<Button>(e.OriginalSource) != null || Hit<Thumb>(e.OriginalSource) != null || Hit<ScrollBar>(e.OriginalSource) != null) return;
             pressed = Hit<IconTile>(e.OriginalSource); pressedPoint = e.GetPosition(Icons);
             if (pressed != null)
@@ -436,7 +440,7 @@ namespace MacUI.Desktop.Native
         }
         private void OnKey(object sender, KeyEventArgs e)
         {
-            if (Keyboard.FocusedElement is Thumb) return;
+            if (Keyboard.FocusedElement is Thumb || Hit<DesktopCards>(e.OriginalSource) != null) return;
             bool control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             if (e.Key == Key.Escape) { pressed = null; EndMarquee(); Session.Selected.Clear(); Session.RefreshSelection(); }
             else if (e.Key == Key.A && control) { Session.Selected.UnionWith(Group.Items.Select(i => i.Key)); Session.RefreshSelection(); }

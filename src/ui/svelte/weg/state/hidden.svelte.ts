@@ -1,5 +1,7 @@
-import { HideMode } from "@macui/lib/types";
-import { virtualDesktops } from "./getters.svelte.ts";
+import { invoke, MacUiCommand } from "@macui/lib";
+import { HideMode, ZOrder } from "@macui/lib/types";
+import { atDockEdge, shouldHideDock } from "../dockVisibility";
+import { mousePos, virtualDesktops } from "./getters.svelte.ts";
 import { settingsState } from "./settings.svelte.ts";
 import { systemState } from "./system.svelte.ts";
 import { windowsState } from "./windows.svelte.ts";
@@ -26,66 +28,30 @@ export const dockIsDragging = {
   },
 };
 
-$effect.root(() => {
-  let timeout: ReturnType<typeof setTimeout> | null = null;
+const atEdge = $derived(atDockEdge(systemState.currentMonitor.rect, settingsState.position, mousePos.value));
+const shouldHide = $derived(shouldHideDock(
+  settingsState.hideMode, windowsState.isDockOverlapped, windowsState.foregroundFullscreen,
+  atEdge || settingsState.pointerOverDock || isTouchPrimary.value || isThisWebviewFocused.value || _isDraggingItem,
+));
 
+$effect.root(() => {
   $effect(() => {
-    if (isSwitchingWorkspace) {
-      if (timeout) {
-        clearTimeout(timeout);
-        timeout = null;
-      }
+    // Reassert the native stacking order once on edge entry, without taking keyboard focus.
+    if (settingsState.isReady && atEdge) {
+      void invoke(MacUiCommand.SetSelfZOrder, { zOrder: ZOrder.TopMost }).catch(console.error);
+    }
+  });
+  $effect(() => {
+    if (isSwitchingWorkspace) return;
+    const hidden = shouldHide;
+    const immediate = _isDraggingItem || isTouchPrimary.value ||
+      (settingsState.hideMode === HideMode.Never && !windowsState.foregroundFullscreen);
+    if (immediate) {
+      _hiddenByAutohide = hidden;
       return;
     }
-
-    const { delayToHide, delayToShow, hideMode, position } = settingsState;
-    const isMouseOverEdge = systemState.mouseAtEdge === position;
-
-    let hidden = false;
-    let flush = false;
-
-    switch (hideMode) {
-      case HideMode.Never:
-        hidden = false;
-        flush = true;
-        break;
-      case HideMode.Always:
-        hidden = !isTouchPrimary.value && !isThisWebviewFocused.value && !isMouseOverEdge;
-        flush = isTouchPrimary.value;
-        break;
-      case HideMode.OnOverlap:
-        hidden = !isTouchPrimary.value &&
-          windowsState.isDockOverlapped &&
-          !isThisWebviewFocused.value &&
-          !isMouseOverEdge;
-        flush = isTouchPrimary.value;
-        break;
-    }
-
-    if (_isDraggingItem) {
-      hidden = false;
-      flush = true;
-    }
-
-    if (hidden) {
-      timeout = setTimeout(() => {
-        _hiddenByAutohide = true;
-      }, delayToHide);
-    } else {
-      if (flush) {
-        _hiddenByAutohide = false;
-      } else {
-        timeout = setTimeout(() => {
-          _hiddenByAutohide = false;
-        }, delayToShow);
-      }
-    }
-
-    return () => {
-      if (timeout) {
-        clearTimeout(timeout);
-        timeout = null;
-      }
-    };
+    const timer = setTimeout(() => { _hiddenByAutohide = hidden; },
+      hidden ? settingsState.delayToHide : settingsState.delayToShow);
+    return () => clearTimeout(timer);
   });
 });

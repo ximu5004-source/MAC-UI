@@ -27,9 +27,9 @@ test("the production replacement path uses the tested process-wide capture gate"
 
   const replace = hotkeys.match(/fn replace_shortcut_registry\([^\n]*\) -> Result<\(\)> \{([\s\S]*?)\n\}/)?.[1];
   assert.ok(replace, "registry replacement function missing");
-  assert.match(replace, /manager\.unregister_all\(\)\?;/);
-  assert.ok(replace.indexOf("unregister_all") < replace.indexOf("shortcuts.is_empty"));
-  assert.doesNotMatch(replace, /stop_keyboard_capturing|start_keyboard_capturing/);
+  assert.match(replace, /reconcile_bindings\(\s*&mut applied,\s*desired,/);
+  assert.match(replace, /manager\.unregister_hotkey\(id\)/);
+  assert.doesNotMatch(replace, /unregister_all|stop_keyboard_capturing|start_keyboard_capturing/);
 });
 
 test("standalone production lifecycle regression tests pass without a native hook", () => {

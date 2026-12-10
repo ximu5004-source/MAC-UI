@@ -1,5 +1,6 @@
 import type { WidgetId } from "@macui/lib/types";
-import { Switch } from "antd";
+import { message, Switch } from "antd";
+import { invoke, MacUiCommand } from "@macui/lib";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -194,6 +195,21 @@ export function WidgetView() {
 }
 
 export function WidgetSettings({ widgetId }: { widgetId: WidgetId }) {
+  const { t } = useTranslation();
+  if (widgetId === "@macui/dynamic-island") {
+    return (
+      <WidgetConfiguration widgetId={widgetId}>
+        <Button disabled={!isWidgetEnabled(widgetId)} onClick={async () => {
+          try {
+            await invoke(MacUiCommand.TriggerWidget, { payload: { id: widgetId } });
+          } catch (error) {
+            console.error(error);
+            message.error(t("toolbar.island_open_failed"));
+          }
+        }}>{t("toolbar.open_island")}</Button>
+      </WidgetConfiguration>
+    );
+  }
   if (widgetId === "@macui/desktop-shell") {
     return (
       <WidgetConfiguration widgetId={widgetId}>

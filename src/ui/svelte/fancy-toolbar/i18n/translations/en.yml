@@ -63,7 +63,13 @@ settings:
   title: Settings
 show_desktop: Show Desktop
 communication:
-  label: Background messaging apps
+  unnamed: Unnamed tray app
+  label: Toolbar apps
   notification: New notification — click to open
   activity: Tray activity — click to check
   running: Running in background
+
+island:
+  title: Dynamic Island
+  finished: Focus complete
+  break_finished: Break complete

@@ -10,6 +10,7 @@ node_modules
 *.pem
 
 # Local installers, private test captures and publication staging are not source.
+/.diagnostics/
 /release/
 /src/static/native/macui-desktop.exe
 /src/static/native/macui-desktop.pdb

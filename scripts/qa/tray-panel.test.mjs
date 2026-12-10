@@ -20,7 +20,7 @@ try {
       if (url.origin !== "http://tray.localhost") return route.abort();
       if (url.pathname.endsWith("index.html")) {
         return route.fulfill({
-          contentType: "text/html",
+          contentType: "text/html; charset=utf-8",
           body: `<html lang="zh-CN"><head><style>${shared}</style><link rel="stylesheet" href="./index.css"></head>
         <body><div id="fixture-status" style="display:none"></div><div id="root"></div><script>${mock}</script><script type="module" src="./index.js"></script></body></html>`,
         });
@@ -98,6 +98,85 @@ try {
         }
       }
     }
+    const tool = page.locator(".tray-tile").filter({ has: page.getByRole("button", { name: "后台应用 1", exact: true }) });
+    await tool.hover();
+    await tool.getByRole("button", { name: "将 后台应用 1 固定到顶栏" }).click();
+    await tool.getByRole("button", { name: "从顶栏移除 后台应用 1" }).waitFor();
+    await page.goto("http://tray.localhost/svelte/fancy-toolbar/index.html");
+    const toolbarApps = page.locator(".communication-tray-app");
+    await toolbarApps.nth(1).waitFor({ timeout: 5000 });
+    assert.equal(await toolbarApps.count(), 2);
+    assert.match(await toolbarApps.nth(1).getAttribute("aria-label"), /后台应用 1/);
+    await page.evaluate(() => {
+      window.toolbarActions = [];
+      const invoke = window.__TAURI_INTERNALS__.invoke;
+      window.__TAURI_INTERNALS__.invoke = (command, args) => {
+        if (["open_system_tray_app", "send_system_tray_icon_action"].includes(command)) {
+          window.toolbarActions.push([command, args]);
+        }
+        if (command === "open_system_tray_app" && window.rejectToolbarOpen) {
+          return Promise.reject("The tray owner exited");
+        }
+        return invoke(command, args);
+      };
+    });
+    await toolbarApps.first().click();
+    await toolbarApps.nth(1).dblclick();
+    await toolbarApps.nth(1).press("Enter");
+    await toolbarApps.nth(1).click({ button: "right" });
+    assert.deepEqual(await page.evaluate(() => window.toolbarActions), [
+      ["open_system_tray_app", { id: { Guid: "fixture-0" } }],
+      ["open_system_tray_app", { id: { Guid: "fixture-1" } }],
+      ["open_system_tray_app", { id: { Guid: "fixture-1" } }],
+      ["send_system_tray_icon_action", { id: { Guid: "fixture-1" }, action: "RightClick" }],
+    ]);
+    await page.evaluate(() => window.emitFixtureEvent("communication-notifications::changed", [{
+      id: "new-toolbar-message", app: "WeChat", source: "Balloon", trayId: { Guid: "fixture-0" }, date: Date.now(),
+      iconPath: null, title: "Test", body: "Test",
+    }]));
+    const toolbarGlyph = page.locator(".communication-tray-app.needs-attention .tray-glyph");
+    await toolbarGlyph.waitFor();
+    async function checkBlink(locator) {
+      assert.deepEqual(await locator.evaluate(el => {
+        const animation = el.getAnimations()[0];
+        animation.pause();
+        const opacity = [0, 0.35, 0.55, 0.85].map(phase => {
+          animation.currentTime = Number(animation.effect.getTiming().duration) * phase;
+          return Math.round(Number(getComputedStyle(el).opacity) * 100) / 100;
+        });
+        return [getComputedStyle(el).animationTimingFunction, ...opacity];
+      }), ["linear", 1, 0.5, 0, 0.5]);
+    }
+    await checkBlink(toolbarGlyph);
+    await page.evaluate(() => { window.rejectToolbarOpen = true; });
+    await toolbarApps.first().click();
+    assert.equal(await toolbarGlyph.count(), 1, "a failed open keeps the notification");
+    await page.evaluate(() => { window.rejectToolbarOpen = false; });
+    await toolbarApps.first().press("Space");
+    await toolbarGlyph.waitFor({ state: "detached" });
+    await page.goto("http://tray.localhost/svelte/system-tray/index.html");
+    await tool.hover();
+    await tool.getByRole("button", { name: "从顶栏移除 后台应用 1" }).click();
+    await tool.getByRole("button", { name: "将 后台应用 1 固定到顶栏" }).waitFor();
+    await tool.locator(".system-tray-item").click({ button: "right" });
+    const forwarded = await page.locator("#fixture-status").textContent();
+    assert.match(forwarded, /send_system_tray_icon_action/);
+    assert.match(forwarded, /"id":\{"Guid":"fixture-1"\}/);
+    assert.match(forwarded, /RightClick/);
+    const wechat = page.locator(".system-tray-item").first();
+    assert.equal(await wechat.getAttribute("aria-label"), "微信");
+    await page.evaluate(() => window.emitFixtureEvent("communication-notifications::changed", [{
+      id: "new-message", app: "WeChat", source: "Balloon", trayId: { Guid: "fixture-0" }, date: Date.now(),
+      iconPath: null, title: "Test", body: "Test",
+    }]));
+    const glyph = page.locator(".system-tray-item.needs-attention .system-tray-item-icon-box");
+    await glyph.waitFor();
+    await checkBlink(glyph);
+    assert.equal(await wechat.evaluate(el => getComputedStyle(el).animationName), "none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await glyph.evaluate(el => getComputedStyle(el).animationName), "none");
+    await wechat.click();
+    await glyph.waitFor({ state: "detached" });
     await page.evaluate(() => {
       window.trayRefreshes = 0;
       const invoke = window.__TAURI_INTERNALS__.invoke;
@@ -116,7 +195,7 @@ try {
     await page.close();
   }
   console.log(
-    "PASS centered tray icons, square hover/focus areas, late theme styles, 100/125/200% display scaling, compact layout and keyboard refresh.",
+    "PASS 100/125/200% scaling, tray geometry and pin persistence, toolbar app activation by mouse and keyboard, double-click deduplication, native context menus, notification animation and acknowledgement after successful open.",
   );
 } finally {
   await browser.close();

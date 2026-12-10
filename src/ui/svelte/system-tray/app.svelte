@@ -1,9 +1,11 @@
 <script lang="ts">
+  import "libs/ui/svelte/styles/tray-attention.css";
   import { onMount } from "svelte";
   import { SystrayIconAction, type SysTrayIcon } from "@macui/lib/types";
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { invoke, MacUiCommand, Widget } from "@macui/lib";
-  import { MissingIcon } from "libs/ui/svelte/components/Icon";
+  import { toolbarPinKey } from "libs/ui/svelte/utils/trayPresentation";
+  import { Icon, MissingIcon } from "libs/ui/svelte/components/Icon";
   import { t } from "libs/ui/svelte/utils/i18n";
   import { state as tray } from "./state.svelte";
   import { allTrayItems, trayIconKey, trayTileKey, trayIconLabel } from "./trayPresentation";
@@ -56,26 +58,39 @@
 
   <div class="tray-list" aria-label={$t("tray.all_apps")} aria-busy={tray.loading}>
     {#each items as item (trayTileKey(item))}
-      <button class="system-tray-item"
-        class:needs-attention={tray.isFlashing(item)}
-        aria-label={label(item)} title={label(item)} data-skin="transparent"
-        onclick={(event) => click(event, item)}
-        ondblclick={(event) => { event.preventDefault(); event.stopPropagation(); if (event.button === 0) void sendAction(item, SystrayIconAction.LeftDoubleClick); }}
-        onauxclick={(event) => { event.preventDefault(); event.stopPropagation(); if (event.button === 1) void sendAction(item, SystrayIconAction.MiddleClick); }}
-        oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); void sendAction(item, SystrayIconAction.RightClick); }}>
-        <div class="system-tray-item-icon-box">
-          {#if item.icon_path && !failedIcons.has(imageKey(item))}
-            <img class="system-tray-item-icon" alt="" width="20" height="20"
-              src={convertFileSrc(item.icon_path) + "?hash=" + (item.icon_image_hash || "null")}
-              onerror={() => { failedIcons = new Set([...failedIcons, imageKey(item)]); }} />
-          {:else}
-            <MissingIcon class="system-tray-item-icon" />
+      <div class="tray-tile">
+        <button class="system-tray-item"
+          class:needs-attention={tray.isFlashing(item)}
+          aria-label={label(item)} title={label(item)} data-skin="transparent"
+          onclick={(event) => click(event, item)}
+          ondblclick={(event) => { event.preventDefault(); event.stopPropagation(); if (event.button === 0) void sendAction(item, SystrayIconAction.LeftDoubleClick); }}
+          onauxclick={(event) => { event.preventDefault(); event.stopPropagation(); if (event.button === 1) void sendAction(item, SystrayIconAction.MiddleClick); }}
+          oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); void sendAction(item, SystrayIconAction.RightClick); }}>
+          <div class="system-tray-item-icon-box">
+            {#if item.icon_path && !failedIcons.has(imageKey(item))}
+              <img class="system-tray-item-icon" alt="" width="20" height="20"
+                src={convertFileSrc(item.icon_path) + "?hash=" + (item.icon_image_hash || "null")}
+                onerror={() => { failedIcons = new Set([...failedIcons, imageKey(item)]); }} />
+            {:else}
+              <MissingIcon class="system-tray-item-icon" />
+            {/if}
+          </div>
+          {#if tray.hasNotification(item) || tray.hasActivity(item)}
+            <span class="tray-dot" aria-hidden="true"></span>
           {/if}
-        </div>
-        {#if tray.hasNotification(item) || tray.hasActivity(item)}
-          <span class="tray-dot" aria-hidden="true"></span>
+        </button>
+        {#if toolbarPinKey(item)}
+          {@const pinLabel = $t(tray.isOnToolbar(item) ? "tray.unpin" : "tray.pin", { name: label(item) })}
+          <button class="tray-pin" title={pinLabel} aria-label={pinLabel}
+            onclick={async () => {
+              actionError = "";
+              try { await tray.togglePin(item); }
+              catch (error) { console.error(error); actionError = $t("tray.pin_failed", { name: label(item) }); }
+            }}>
+            <Icon iconName={tray.isOnToolbar(item) ? "TbPinnedOff" : "TbPin"} />
+          </button>
         {/if}
-      </button>
+      </div>
     {:else}
       <p class="tray-empty" role="status">
         {$t(tray.loading ? "tray.loading" : tray.error ? "tray.retry_hint" : "tray.empty")}
@@ -101,15 +116,14 @@
   .system-tray .system-tray-item { position: relative; min-width: 0; border: 1px solid transparent; cursor: pointer; }
   .system-tray-item:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
   .tray-dot { position: absolute; bottom: 5px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: #bd6417; }
-  .system-tray-item.needs-attention {
-    border-color: var(--color-amber-700, #a65e0b);
-    background: color-mix(in srgb, var(--color-amber-500, #e1a12c) 14%, transparent);
+  .tray-tile { position: relative; justify-self: center; }
+  .tray-tile .tray-pin {
+    position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 19px; height: 19px;
+    padding: 0; min-width: 0; min-height: 0; border-radius: 50%; background: Canvas; color: CanvasText;
+    border: 1px solid currentColor; opacity: 0; pointer-events: none; cursor: pointer;
   }
-  .system-tray-item.needs-attention .system-tray-item-icon-box { animation: tray-attention 1.6s ease-in-out infinite; }
-  @keyframes tray-attention { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) {
-    .system-tray-item.needs-attention .system-tray-item-icon-box { animation: none; }
-  }
+  .tray-tile:hover .tray-pin, .tray-tile:focus-within .tray-pin { opacity: 1; pointer-events: auto; }
+  @media (hover: none) { .tray-tile .tray-pin { opacity: 1; pointer-events: auto; } }
   button:focus-visible { outline: 2px solid var(--macui-std-fg-color); outline-offset: -2px; }
   .tray-empty, .tray-feedback { grid-column: 1 / -1; margin: 0; padding: 12px 8px; font-size: 12px; line-height: 1.5; }
   .tray-feedback { flex-shrink: 0; border: 1px solid var(--color-red-700); border-radius: 8px; }

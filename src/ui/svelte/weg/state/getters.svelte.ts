@@ -45,9 +45,6 @@ subscribe(MacUiEvent.UserAppWindowsColorsChanged, windowsColors.setByPayload);
 
 export const focused = lazyRune(() => invoke(MacUiCommand.GetFocusedApp));
 
-export const widgetStatuses = lazyRune(() => invoke(MacUiCommand.DebugGetWidgetsStatuses));
-subscribe(MacUiEvent.WidgetDebugInfoChanged, widgetStatuses.setByPayload);
-
 export const wegItems = lazyRune(() => invoke(MacUiCommand.StateGetWegItems));
 
 export const plugins = lazyRune(async () => (await PluginList.getAsync()).forCurrentWidget());
@@ -67,7 +64,6 @@ await Promise.all([
   previews.init(),
   windowsColors.init(),
   focused.init(),
-  widgetStatuses.init(),
   wegItems.init(),
   plugins.init(),
 ]);

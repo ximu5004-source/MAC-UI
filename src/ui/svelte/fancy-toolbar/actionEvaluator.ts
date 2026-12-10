@@ -40,6 +40,7 @@ export function triggerWidget(
   widgetId: WidgetId,
   itemId: string,
   customArgs?: WidgetTriggerPayload["customArgs"],
+  activation: "click" | "hover" = "click",
 ): void {
   if (typeof widgetId !== "string") {
     return;
@@ -68,7 +69,12 @@ export function triggerWidget(
         ...customArgs,
         // Popup preset alone consumes this key. Hover previews and other
         // programmatic trigger sources retain their show/update semantics.
-        __macuiPopupToggleSource: `toolbar:${itemId}:${windowX}:${windowY}`,
+        ...(activation === "click" ? { __macuiPopupToggleSource: `toolbar:${itemId}:${windowX}:${windowY}` } : {
+          hoverAnchor: {
+            left: windowX + toPhysicalPixels(domRect.left), right: windowX + toPhysicalPixels(domRect.right),
+            top: windowY + toPhysicalPixels(domRect.top), bottom: windowY + toPhysicalPixels(domRect.bottom),
+          },
+        }),
       },
       desiredPosition: { x, y },
       alignX: Alignment.Center,

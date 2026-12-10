@@ -62,6 +62,11 @@ pub fn get_system_memory() -> Memory {
 }
 
 #[tauri::command(async)]
+pub fn get_system_gpu_usage() -> Option<f64> {
+    super::gpu::usage()
+}
+
+#[tauri::command(async)]
 pub fn get_system_cores() -> Vec<Core> {
     get_system_info().last_cores.lock().clone()
 }

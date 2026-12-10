@@ -3,9 +3,9 @@ import { type FocusedApp, MacUiWegSide, type UserAppWindow, type UserAppWindowCo
 import { settingsState } from "./settings.svelte.ts";
 import { debounce } from "lodash";
 import type { AppOrFileWegItem } from "../types.ts";
-import { focused, interactables, previews, selfWinId, widgetStatuses, windowsColors } from "./getters.svelte.ts";
+import { focused, interactables, previews, selfWinId, windowsColors } from "./getters.svelte.ts";
 
-export { focused, interactables, previews, widgetStatuses, windowsColors };
+export { focused, interactables, previews, windowsColors };
 
 const widget = Widget.getCurrent();
 
@@ -22,11 +22,9 @@ subscribe(MacUiEvent.GlobalFocusChanged, (e) => {
   }
 });
 
-const _topInteractableWindow = $derived(
-  interactables.value
-    .toSorted((a, b) => b.lastForegroundAt - a.lastForegroundAt)
-    .find((w) => w.monitor === widget.decoded.monitorId && !w.isIconic),
-);
+const _foregroundFullscreen = $derived(interactables.value.some(w =>
+  w.hwnd === focused.value.hwnd && w.monitor === widget.decoded.monitorId && !w.isIconic && w.isFullscreen
+));
 
 const _currentMonitorMaximizedColors = $derived.by((): UserAppWindowColors | null => {
   const monitorId = widget.decoded.monitorId;
@@ -59,8 +57,8 @@ const _isDockOverlapped = $derived.by(() => {
 });
 
 class WindowsState {
-  get topInteractableWindow() {
-    return _topInteractableWindow;
+  get foregroundFullscreen() {
+    return _foregroundFullscreen;
   }
 
   get delayedFocused(): FocusedApp | null {

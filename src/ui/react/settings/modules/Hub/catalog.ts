@@ -13,6 +13,7 @@ export const sections = [
 
 export const widgetGroups: Record<string, string> = {
   "@macui/desktop-shell": "/desktop",
+  "@macui/dynamic-island": "/toolbar",
   "@macui/weg": "/dock",
   "@macui/fancy-toolbar": "/toolbar",
   "@macui/apps-menu": "/dock",

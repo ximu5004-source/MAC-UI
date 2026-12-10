@@ -10,6 +10,7 @@ settings_detail:
   padding_hint: "Space inside the bar"
   import_hint: "Add pinned Windows taskbar applications to the Dock."
   features:
+    dynamic-island: See media playback and your focus timer in the toolbar.
     desktop-shell: "Keep desktop files organized and easy to reach."
     weg: "Keep favorite apps and open windows close at hand."
     apps-menu: "Launch applications and arrange your favorites."
@@ -28,7 +29,7 @@ settings_home:
   dock: "Dock & Launchpad"
   dock_hint: "Favorite apps, previews and launching"
   toolbar: "Top bar & notifications"
-  toolbar_hint: "Top bar, message alerts and system overlays"
+  toolbar_hint: "Dynamic Island, top bar, message alerts and system overlays"
   windows: "Windows & shortcuts"
   windows_hint: "Window layouts, switching and keyboard controls"
   appearance: "Appearance"
@@ -365,6 +366,8 @@ sides:
   right: Right
   top: Top
 toolbar:
+  open_island: Open Dynamic Island
+  island_open_failed: Could not open Dynamic Island. Check that it is enabled and settings are saved.
   auto_hide: Auto Hide
   auto_hide_touch_disabled: Auto hide is not available on touch screen devices
   delay_to_hide: Delay to hide
@@ -631,6 +634,13 @@ settings_exit:
   discard_exit: Discard changes and exit
 
 desktop_controls:
+  clock: Clock
+  widgets: Desktop widgets
+  widgets_hint: Drag a card by its title or any free area to move it.
+  widgetPositionsLocked: Lock widget positions
+  weather: Weather
+  tasks: Reminders
+  calendar: Calendar
   spacing: Icon spacing
   horizontalSpacing: Horizontal spacing
   verticalSpacing: Vertical spacing
@@ -647,18 +657,18 @@ desktop_controls:
   glass_reset: Reset glass appearance
   title: Desktop organization
   icons: Icons and groups
-  layout: Group layout
+  layout: Desktop layout
   live: Changes apply immediately and save automatically.
-  layout_hint: Control how groups move and protect their layout.
+  layout_hint: Set alignment for widgets and groups, and lock group positions.
   arrange: Desktop view
   arrange_hint: Keep existing groups and icon positions when changing views.
   category: Grouped desktop
   name: Desktop icons
   size: Icon size
   snapToGrid: Snap to grid
-  snapToGrid_hint: Snap groups to the grid when moving or resizing them.
+  snapToGrid_hint: Snap desktop widgets to the grid when dragging, and groups when moving or resizing.
   showGrid: Show grid
-  showGrid_hint: Show guides on the grouped desktop to help position groups.
+  showGrid_hint: Show desktop grid lines to align widgets and groups.
   layoutLocked: Lock groups
   layoutLocked_hint: Keep group positions and sizes fixed. Icons inside remain draggable.
   loading: Reading desktop settings…

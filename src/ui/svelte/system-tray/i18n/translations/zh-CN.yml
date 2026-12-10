@@ -1,6 +1,9 @@
 tray:
   title: 系统托盘
   count: "{{count}} 个图标"
+  pin: "将 {{name}} 固定到顶栏"
+  unpin: "从顶栏移除 {{name}}"
+  pin_failed: "无法保存 {{name}} 的顶栏设置。"
   all_apps: 全部托盘应用
   description: 包含隐藏托盘图标。单击或双击打开，右键使用应用原生菜单。
   refresh: 刷新托盘

@@ -517,6 +517,7 @@ settings_exit:
   discard_exit: 捨棄變更並結束
 
 desktop_controls:
+  clock: 時鐘
   title: 桌面整理
   icons: 圖示與分組
   layout: 整理框配置

@@ -1,22 +1,6 @@
 import { MacUiEvent } from "@macui/lib";
 import { window as TauriWindow } from "@macui/lib/tauri";
 
-class LayeredHitbox {
-  private _isIgnoringCursorEvents: boolean = true;
-  public firstClick: boolean = true;
-
-  get isIgnoringCursorEvents(): boolean {
-    return this._isIgnoringCursorEvents;
-  }
-
-  set isIgnoringCursorEvents(value: boolean) {
-    if (value == false) {
-      this.firstClick = true;
-    }
-    this._isIgnoringCursorEvents = value;
-  }
-}
-
 export interface LayeredHitboxRect {
   x: number;
   y: number;
@@ -27,6 +11,8 @@ export interface LayeredHitboxRect {
 export interface LayeredHitboxOptions {
   getPhysicalRect: () => LayeredHitboxRect;
   shouldAllowMouseEvent?: (element: Element) => boolean;
+  onPointerOverChange?: (over: boolean) => void;
+  movingElement?: HTMLElement | null;
 }
 
 export async function declareDocumentAsLayeredHitbox(
@@ -36,47 +22,41 @@ export async function declareDocumentAsLayeredHitbox(
   const window = TauriWindow.getCurrentWindow();
 
   await window.setIgnoreCursorEvents(true);
-  const data = new LayeredHitbox();
+  let interactive = false;
+  let cursor: [number, number] | undefined;
+  function setInteractive(over: boolean) {
+    if (over === interactive) return;
+    interactive = over;
+    options.onPointerOverChange?.(over);
+    void window.setIgnoreCursorEvents(!over).catch(console.error);
+  }
 
-  const unlistenMouseMove = await window.listen<[x: number, y: number]>(MacUiEvent.GlobalMouseMove, (event) => {
-    const [mouseX, mouseY] = event.payload;
-    const { x: windowX, y: windowY, width: windowWidth, height: windowHeight } = getPhysicalRect();
-
-    const isHoverWindow = mouseX >= windowX &&
-      mouseX <= windowX + windowWidth &&
-      mouseY >= windowY &&
-      mouseY <= windowY + windowHeight;
-
-    if (!isHoverWindow) {
-      return;
-    }
-
-    const adjustedX = (mouseX - windowX) / globalThis.devicePixelRatio;
-    const adjustedY = (mouseY - windowY) / globalThis.devicePixelRatio;
-
-    const elementAtPoint = document.elementFromPoint(adjustedX, adjustedY);
-    if (!elementAtPoint) {
-      return;
-    }
-
-    const shouldAllow = shouldAllowMouseEvent(elementAtPoint);
-    if (shouldAllow == data.isIgnoringCursorEvents) {
-      data.isIgnoringCursorEvents = !shouldAllow;
-      window.setIgnoreCursorEvents(!shouldAllow);
-    }
+  function updateHitbox() {
+    if (!cursor) return;
+    const [x, y] = cursor;
+    const rect = getPhysicalRect();
+    const inside = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+    const element = inside ? document.elementFromPoint(
+      (x - rect.x) / globalThis.devicePixelRatio, (y - rect.y) / globalThis.devicePixelRatio,
+    ) : null;
+    setInteractive(!!element && shouldAllowMouseEvent(element));
+  }
+  const unlistenMouseMove = await window.listen<[number, number]>(MacUiEvent.GlobalMouseMove, event => {
+    cursor = event.payload;
+    updateHitbox();
   });
-
-  const onTouchStart = (e: TouchEvent) => {
-    const shouldAllow = shouldAllowMouseEvent(e.target as Element);
-    if (shouldAllow == data.isIgnoringCursorEvents) {
-      data.isIgnoringCursorEvents = !shouldAllow;
-      window.setIgnoreCursorEvents(!shouldAllow);
-    }
+  // A sliding Dock can reach the pointer after the last global mouse event.
+  const onTransitionEnd = (event: TransitionEvent) => {
+    if (event.target === options.movingElement && event.propertyName === "transform") updateHitbox();
   };
+  options.movingElement?.addEventListener("transitionend", onTransitionEnd);
+  const onTouchStart = (event: TouchEvent) => setInteractive(shouldAllowMouseEvent(event.target as Element));
   globalThis.addEventListener("touchstart", onTouchStart);
 
   return () => {
     unlistenMouseMove();
+    options.movingElement?.removeEventListener("transitionend", onTransitionEnd);
+    options.onPointerOverChange?.(false);
     globalThis.removeEventListener("touchstart", onTouchStart);
     window.setIgnoreCursorEvents(false);
   };

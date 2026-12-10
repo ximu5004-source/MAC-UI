@@ -1,19 +1,32 @@
-import { invoke, MacUiCommand, MacUiEvent, subscribe } from "@macui/lib";
-import type { AppNotification, SysTrayIcon } from "@macui/lib/types";
+import { invoke, MacUiCommand, MacUiEvent, Settings, subscribe } from "@macui/lib";
+import type { SysTrayIcon, WidgetId } from "@macui/lib/types";
 import { emit, listen } from "@tauri-apps/api/event";
 import { lazyRune } from "../utils/LazyRune.svelte";
 import { communicationApp, hasUnreadHint } from "../utils/communication";
+import { communicationNotifications as messages } from "./CommunicationNotifications.svelte";
 import { TrayAttention } from "../utils/trayAttention";
+import { allTrayItems, isOnToolbar, toolbarPinKey, type ToolbarPins } from "../utils/trayPresentation";
+
+const trayWidget = "@macui/system-tray" as WidgetId;
+function readPins(settings: Settings): ToolbarPins {
+  const value = settings.byWidget[trayWidget]?.toolbarPins;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([, pinned]) => typeof pinned === "boolean")) as ToolbarPins;
+}
+const pins = lazyRune(async () => readPins(await Settings.getAsync()));
+void (async () => {
+  await Settings.onChange(settings => { pins.value = readPins(settings); });
+  await pins.init();
+})().catch(console.error);
+let pinSave = Promise.resolve();
 
 const icons = lazyRune<SysTrayIcon[]>(() => invoke(MacUiCommand.GetSystemTrayIcons));
-const notifications = lazyRune<AppNotification[]>(() => invoke(MacUiCommand.GetNotifications));
 let ready = $state(false);
 let loading = $state(false);
 let error = $state<string | null>(null);
 let revision = 0;
 let refreshRequest: Promise<void> | null = null;
 let iconsSubscription: Promise<unknown> | null = null;
-let notificationsReady = $state(false);
 let changedIcons = $state<Set<string>>(new Set());
 let flashingIcons = $state<Set<string>>(new Set());
 const attention = new TrayAttention();
@@ -30,13 +43,13 @@ function refreshAttention() {
     : setTimeout(refreshAttention, Math.max(1, snapshot.nextDeadline - now));
 }
 
-function observeAttention(baselineNotifications = false) {
+function observeAttention(baseline: Set<string>) {
   if (!ready) return;
   attention.observe(icons.value.filter((item) => communicationApp(`${item.executable ?? ""} ${item.tooltip}`)).map((item) => {
     const name = communicationApp(`${item.executable ?? ""} ${item.tooltip}`);
-    const native = notificationsReady ? notifications.value.filter((notification) =>
+    const native = messages.native.filter((notification) =>
       communicationApp(`${notification.appName} ${notification.appUmid}`) === name
-    ).map((notification) => `toast:${notification.appUmid}:${notification.id}:${notification.date}`) : [];
+    ).map((notification) => `toast:${notification.appUmid}:${notification.id}:${notification.date}`);
     return {
       id: JSON.stringify(item.stable_id),
       hash: item.icon_image_hash,
@@ -44,9 +57,11 @@ function observeAttention(baselineNotifications = false) {
         ...(item.notification ? [`balloon:${item.notification_revision}`] : []),
         ...(hasUnreadHint(item.tooltip) ? [`unread:${item.tooltip}`] : []),
         ...native,
+        ...messages.communication.filter(n => n.app === name &&
+          (!n.trayId || JSON.stringify(n.trayId) === JSON.stringify(item.stable_id))).map(n => "bridge:" + n.id),
       ],
     };
-  }), Date.now(), baselineNotifications);
+  }), Date.now(), baseline);
   refreshAttention();
 }
 
@@ -55,7 +70,6 @@ function updateIcons(items: SysTrayIcon[]) {
   ready = true;
   error = null;
   revision += 1;
-  observeAttention();
 }
 
 function refreshIcons(): Promise<void> {
@@ -91,20 +105,23 @@ void listen<string>(ATTENTION_ACKNOWLEDGED, ({ payload }) => {
   attention.acknowledge(payload);
   refreshAttention();
 }).catch(console.error);
-void (async () => {
-  // Notification access is optional and must never hold up tray enumeration.
-  await subscribe(MacUiEvent.Notifications, ({ payload }) => {
-    const baseline = !notificationsReady;
-    notifications.value = payload;
-    notificationsReady = true;
+$effect.root(() => {
+  let nativeReady = false, bridgeReady = false;
+  $effect(() => {
+    if (!ready) return;
+    const sources = messages.sourceReady;
+    const baseline = new Set<string>();
+    if (sources.windows && !nativeReady) {
+      for (const n of messages.native) baseline.add(`toast:${n.appUmid}:${n.id}:${n.date}`);
+    }
+    if (sources.communication && !bridgeReady) {
+      for (const n of messages.communication) baseline.add("bridge:" + n.id);
+    }
+    nativeReady = sources.windows;
+    bridgeReady = sources.communication;
     observeAttention(baseline);
   });
-  await notifications.init();
-  if (!notificationsReady) {
-    notificationsReady = true;
-    observeAttention(true);
-  }
-})().catch(console.error);
+});
 
 class CommunicationTrayState {
   get loading() {
@@ -119,20 +136,39 @@ class CommunicationTrayState {
   get items() {
     return ready ? icons.value : [];
   }
-  get communicationItems() {
-    return this.items.filter((item) => this.name(item) !== null);
+  get toolbarItems() {
+    return allTrayItems(this.items).filter(item => this.isOnToolbar(item));
+  }
+  isOnToolbar(item: SysTrayIcon) {
+    return isOnToolbar(item, pins.snapshot ?? {});
+  }
+  togglePin(item: SysTrayIcon): Promise<void> {
+    const key = toolbarPinKey(item);
+    if (!key) return Promise.resolve();
+    const save = pinSave.then(async () => {
+      const settings = await Settings.getAsync();
+      const current = readPins(settings);
+      const updated = { ...current, [key]: !isOnToolbar(item, current) };
+      settings.inner.byWidget[trayWidget] = {
+        ...(settings.inner.byWidget[trayWidget] ?? { enabled: true }), toolbarPins: updated,
+      };
+      await settings.save();
+      pins.value = updated;
+    });
+    pinSave = save.catch(() => {});
+    return save;
   }
   name(item: SysTrayIcon) {
     return communicationApp(`${item.executable ?? ""} ${item.tooltip}`);
   }
   nativeCount(item: SysTrayIcon) {
-    if (!notificationsReady) return 0;
     const name = this.name(item);
     if (!name) return 0;
-    return notifications.value.filter((n) => communicationApp(`${n.appName} ${n.appUmid}`) === name).length;
+    return messages.native.filter((n) => communicationApp(`${n.appName} ${n.appUmid}`) === name).length;
   }
   hasNotification(item: SysTrayIcon) {
-    return !!item.notification || this.nativeCount(item) > 0 || hasUnreadHint(item.tooltip);
+    return !!item.notification || this.nativeCount(item) > 0 || hasUnreadHint(item.tooltip) ||
+      (this.isFlashing(item) && !this.hasActivity(item));
   }
   hasActivity(item: SysTrayIcon) {
     return changedIcons.has(JSON.stringify(item.stable_id));

@@ -1,0 +1,49 @@
+id: "@macui/dynamic-island"
+icon: TbPill
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+instances: Single
+loader: Internal
+preset: Popup
+hidden: false
+lazy: true
+settings:
+  - group:
+      label: { en: Island interaction, zh-CN: 灵动岛交互, zh-TW: 動態島互動 }
+      items:
+        - type: switch
+          key: openOnHover
+          label: { en: Expand on hover, zh-CN: 悬停展开, zh-TW: 懸停展開 }
+          defaultValue: false
+        - type: number
+          key: hoverDelayMs
+          label: { en: Hover delay (ms), zh-CN: 悬停延迟（毫秒）, zh-TW: 懸停延遲（毫秒） }
+          min: 100
+          max: 1000
+          defaultValue: 350
+        - type: select
+          key: motionSpeed
+          label: { en: Animation speed, zh-CN: 动画速度, zh-TW: 動畫速度 }
+          defaultValue: normal
+          options:
+            - { value: slow, label: { en: Slow, zh-CN: 慢, zh-TW: 慢 } }
+            - { value: normal, label: { en: Normal, zh-CN: 标准, zh-TW: 標準 } }
+            - { value: fast, label: { en: Fast, zh-CN: 快, zh-TW: 快 } }
+        - type: switch
+          key: springMotion
+          label: { en: Gentle spring on expansion, zh-CN: 展开时轻微回弹, zh-TW: 展開時輕微回彈 }
+          defaultValue: true
+        - type: select
+          key: idleDisplay
+          label: { en: Idle capsule, zh-CN: 空闲胶囊显示, zh-TW: 閒置膠囊顯示 }
+          defaultValue: clock
+          options:
+            - { value: clock, label: { en: Date and time, zh-CN: 日期和时间, zh-TW: 日期與時間 } }
+            - value: name
+              label:
+                en: Date, time and name
+                zh-CN: 日期、时间和名称
+                zh-TW: 日期、時間與名稱
+plugins:
+  - !extend ./toolbar-plugin.yml

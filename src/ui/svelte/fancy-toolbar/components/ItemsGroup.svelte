@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { ToolbarItem, ToolbarItem2 } from "@macui/lib/types";
   import { plugins } from "../state/items.svelte.ts";
+  import { settingsState } from "../state/settings.svelte";
+  import { islandId } from "../../dynamic-island/state.svelte";
   import SortableItem from "./SortableItem.svelte";
 
   interface Props {
@@ -21,6 +23,13 @@
       }
 
       const index = itemIndexById.get(entry) ?? 0;
+      // Existing layouts often place the old date button next to the island.
+      // Keep the saved layout intact so disabling or moving the island restores it.
+      const islandIndex = itemIndexById.get("@macui/tb-dynamic-island");
+      if ((entry === "@macui/tb-calendar-popup" || entry === "@default/date") &&
+        settingsState.allByWidget[islandId]?.enabled !== false &&
+        items.some(item => item === "@macui/tb-dynamic-island") && islandIndex !== undefined &&
+        Math.abs(index - islandIndex) === 1) continue;
       const plugin = plugins.value.find((p) => p.id === entry);
       if (plugin) {
         expanded.push({

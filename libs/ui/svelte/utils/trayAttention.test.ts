@@ -69,3 +69,13 @@ test("removed owners are forgotten and relaunch is baselined", () => {
   state.observe([item("b", ["new"])], 300);
   assert.equal(state.snapshot(300).flashing.size, 0);
 });
+
+test("loading historical bridge IDs alongside a new native toast only silences the history", () => {
+  const tray = new TrayAttention();
+  tray.observe([item("a")], 0);
+  const history = new Set(["bridge:old"]);
+  tray.observe([item("a", ["bridge:old"])], 1, history);
+  assert.equal(tray.snapshot(1).flashing.size, 0);
+  tray.observe([item("a", ["bridge:old", "toast:new"])], 2, history);
+  assert.ok(tray.snapshot(2).flashing.has("wechat"));
+});

@@ -1,6 +1,9 @@
 tray:
   title: System tray
   count: "{{count}} icons"
+  pin: "Pin {{name}} to toolbar"
+  unpin: "Remove {{name}} from toolbar"
+  pin_failed: "Could not save the toolbar preference for {{name}}."
   all_apps: All tray apps
   description: Includes hidden tray icons. Click or double-click to open; right-click for the native menu.
   refresh: Refresh tray

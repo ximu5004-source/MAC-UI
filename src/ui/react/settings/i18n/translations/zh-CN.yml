@@ -10,6 +10,7 @@ settings_detail:
   padding_hint: "栏体内部保留的空白"
   import_hint: "将 Windows 任务栏中的固定应用添加到 Dock。"
   features:
+    dynamic-island: 在顶栏查看正在播放的音乐和专注倒计时。
     desktop-shell: "整理桌面文件，让常用内容各就其位。"
     weg: "常用应用和打开的窗口，随时触手可及。"
     apps-menu: "集中启动应用，安排你的常用软件。"
@@ -28,7 +29,7 @@ settings_home:
   dock: "Dock 与启动台"
   dock_hint: "常用应用、窗口预览与启动方式"
   toolbar: "顶部栏与通知"
-  toolbar_hint: "顶部栏、消息提醒与系统浮层"
+  toolbar_hint: "灵动岛、顶部栏、消息提醒与系统浮层"
   windows: "窗口与快捷键"
   windows_hint: "窗口排列、任务切换与键盘操作"
   appearance: "外观"
@@ -330,6 +331,8 @@ sides:
   right: 右侧
   top: 顶部
 toolbar:
+  open_island: 打开灵动岛
+  island_open_failed: 无法打开灵动岛，请确认已启用并保存设置。
   auto_hide: 自动隐藏
   auto_hide_touch_disabled: 自动隐藏在触摸屏设备上不可用
   delay_to_hide: 延迟隐藏
@@ -590,6 +593,13 @@ settings_exit:
   discard_exit: 放弃更改并退出
 
 desktop_controls:
+  clock: 时钟
+  widgets: 桌面小组件
+  widgets_hint: 拖动卡片的标题或空白处可移动单个小组件。
+  widgetPositionsLocked: 锁定小组件位置
+  weather: 天气
+  tasks: 待办事项
+  calendar: 日历
   spacing: 图标间距
   horizontalSpacing: 水平间距
   verticalSpacing: 垂直间距
@@ -606,18 +616,18 @@ desktop_controls:
   glass_reset: 恢复玻璃默认值
   title: 桌面整理
   icons: 图标与分组
-  layout: 整理框布局
+  layout: 桌面布局
   live: 更改立即生效，并自动保存。
-  layout_hint: 调整整理框的移动方式与布局保护。
+  layout_hint: 设置小组件和整理框的对齐方式，以及整理框的位置锁定。
   arrange: 桌面显示方式
   arrange_hint: 切换显示方式时保留已有分组和图标位置。
   category: 按整理框分组
   name: 直接显示桌面图标
   size: 图标大小
   snapToGrid: 网格吸附
-  snapToGrid_hint: 移动或缩放整理框时自动吸附到网格。
+  snapToGrid_hint: 拖动桌面小组件或移动、缩放整理框时，自动对齐到网格。
   showGrid: 显示网格
-  showGrid_hint: 在分组桌面上显示辅助线，方便摆放整理框。
+  showGrid_hint: 在桌面显示网格线，方便对齐小组件和整理框。
   layoutLocked: 锁定整理框
   layoutLocked_hint: 固定整理框的位置和大小，框内图标仍可拖动。
   loading: 正在读取桌面设置…

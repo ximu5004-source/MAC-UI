@@ -1,5 +1,8 @@
 mod lifecycle;
 
+use std::collections::BTreeMap;
+use std::sync::{LazyLock, Mutex};
+
 use macui_core::state::shortcuts::ResolvedShortcut;
 use macui_ipc::{AppIpc, messages::AppMessage};
 use uuid::Uuid;
@@ -33,13 +36,8 @@ fn start_keyboard_capturing() -> Result<()> {
 }
 
 fn replace_shortcut_registry(shortcuts: Vec<ResolvedShortcut>) -> Result<()> {
-    let manager = HotkeyManager::current();
-    manager.unregister_all()?;
-
-    if shortcuts.is_empty() {
-        return Ok(());
-    }
-
+    static APPLIED: LazyLock<Mutex<BTreeMap<u64, Vec<String>>>> = LazyLock::new(Default::default);
+    let mut desired = BTreeMap::new();
     // Preserve an explicit user binding for the physical right Windows key.
     let explicit_right_win = has_explicit_right_win(&shortcuts);
 
@@ -89,11 +87,73 @@ fn replace_shortcut_registry(shortcuts: Vec<ResolvedShortcut>) -> Result<()> {
             let mut right_win = Hotkey::from_keys(&[VKey::RWin]);
             right_win.callback = hotkey.callback.clone();
             configure_trigger_timing(&mut right_win, 1);
-            log_error!(manager.register_hotkey(right_win));
+            let binding = right_win.build();
+            desired
+                .entry(binding.as_hash())
+                .or_insert((s.command.clone(), binding));
         }
-        log_error!(manager.register_hotkey(hotkey));
+        let binding = hotkey.build();
+        desired
+            .entry(binding.as_hash())
+            .or_insert((s.command, binding));
     }
+
+    let manager = HotkeyManager::current();
+    let mut applied = APPLIED.lock().unwrap_or_else(|err| err.into_inner());
+    // Settings changes, widget reloads and reconnects may send the same table.
+    // Keep unchanged bindings installed throughout, including both physical Win keys.
+    reconcile_bindings(
+        &mut applied,
+        desired,
+        |id| manager.unregister_hotkey(id),
+        |hotkey| manager.register_hotkey(hotkey).map(|_| ()),
+    )?;
     Ok(())
+}
+
+fn reconcile_bindings<B, E>(
+    applied: &mut BTreeMap<u64, Vec<String>>,
+    desired: BTreeMap<u64, (Vec<String>, B)>,
+    mut remove: impl FnMut(u64) -> std::result::Result<(), E>,
+    mut install: impl FnMut(B) -> std::result::Result<(), E>,
+) -> std::result::Result<(), E> {
+    let obsolete: Vec<_> = applied
+        .keys()
+        .filter(|id| !desired.contains_key(id))
+        .copied()
+        .collect();
+    let mut first_error = None;
+    for id in obsolete {
+        match remove(id) {
+            Ok(()) => {
+                applied.remove(&id);
+            }
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
+    }
+    for (id, (command, binding)) in desired {
+        if applied.get(&id) == Some(&command) {
+            continue;
+        }
+        if applied.contains_key(&id) {
+            if let Err(error) = remove(id) {
+                first_error.get_or_insert(error);
+                continue;
+            }
+            applied.remove(&id);
+        }
+        match install(binding) {
+            Ok(()) => {
+                applied.insert(id, command);
+            }
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
+    }
+    first_error.map_or(Ok(()), Err)
 }
 
 fn has_explicit_right_win(shortcuts: &[ResolvedShortcut]) -> bool {
@@ -113,6 +173,58 @@ fn configure_trigger_timing(hotkey: &mut HotkeyBuilder, key_count: usize) {
 mod launchpad_win_tests {
     use super::*;
     use win_hotkeys::state::KeyboardState;
+
+    #[test]
+    fn registry_updates_keep_unmodified_win_and_retry_failed_bindings() {
+        let win = vec!["launchpad".to_owned()];
+        let old = vec!["old".to_owned()];
+        let new = vec!["new".to_owned()];
+        let mut applied = BTreeMap::from([(1, win.clone()), (2, old)]);
+        let desired = BTreeMap::from([(1, (win.clone(), 1)), (2, (new.clone(), 2))]);
+        let mut removed = Vec::new();
+        let mut installed = Vec::new();
+        let result = reconcile_bindings(
+            &mut applied,
+            desired.clone(),
+            |id| {
+                removed.push(id);
+                Ok(())
+            },
+            |id| {
+                installed.push(id);
+                Err("failed")
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(applied, BTreeMap::from([(1, win)]));
+        assert_eq!(removed, [2]);
+        assert_eq!(installed, [2]);
+        reconcile_bindings(
+            &mut applied,
+            desired.clone(),
+            |_| panic!(),
+            |id| {
+                assert_eq!(id, 2);
+                Ok::<_, ()>(())
+            },
+        )
+        .unwrap();
+        reconcile_bindings(
+            &mut applied,
+            desired,
+            |_| panic!(),
+            |_| -> std::result::Result<(), ()> { panic!() },
+        )
+        .unwrap();
+        reconcile_bindings(
+            &mut applied,
+            BTreeMap::<_, (_, u64)>::new(),
+            |_| Ok::<_, ()>(()),
+            |_| panic!(),
+        )
+        .unwrap();
+        assert!(applied.is_empty());
+    }
 
     fn single_win(win: VKey) -> Hotkey {
         let mut hotkey = Hotkey::from_keys(&[VKey::from_keyname("Win").unwrap()]).action(|| {});

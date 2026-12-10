@@ -123,7 +123,6 @@ export class Widget extends WidgetBasics {
       this._passivePopup = focusPopupOnShow?.(payload) === false;
       const current = () => this._popupIntent.isCurrent(token);
       try {
-        const { desiredPosition, alignX, alignY } = payload;
         if (beforeShow) {
           await beforeShow(payload);
           if (!current()) return;
@@ -132,6 +131,7 @@ export class Widget extends WidgetBasics {
           if (this.autoSize.enabled) await this.executeAutoSize();
           if (!current()) return;
         }
+        const { desiredPosition, alignX, alignY } = payload;
         if (desiredPosition) {
           await this.adjustAndSetPosition(desiredPosition.x, desiredPosition.y, alignX, alignY);
         }
@@ -507,6 +507,12 @@ export class Widget extends WidgetBasics {
     alignY?: Alignment | null,
   ): Promise<void> {
     await OPTIMISTIC_FRAME.runExclusive(async (ref) => {
+      if (this.def.preset === WidgetPreset.Popup && this.autoSize.enabled) {
+        // A popup can resolve its live toolbar anchor during beforePopupShow.
+        // Subsequent content resizes must grow from that same edge.
+        this.autoSize.originX = alignX;
+        this.autoSize.originY = alignY;
+      }
       const adjusted = adjustPositionByPlacement({
         frame: {
           x,

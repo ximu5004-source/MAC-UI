@@ -1,3 +1,4 @@
+mod gpu;
 pub mod tauri;
 
 use std::sync::{LazyLock, atomic::Ordering};

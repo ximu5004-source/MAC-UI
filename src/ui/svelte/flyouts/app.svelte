@@ -7,7 +7,6 @@
   import { ConfigState } from "./state/config.svelte";
   import { debounce } from "lodash";
   import Notification from "../notifications/components/Notification.svelte";
-  import CommunicationNotification from "../notifications/components/CommunicationNotification.svelte";
   import { NotificationFlyoutTracker } from "libs/ui/svelte/utils/notificationCenter";
   import Workspace from "./app/Workspace.svelte";
   import MediaDevices from "./app/MediaDevices.svelte";
@@ -175,11 +174,7 @@
   aria-atomic={lastChanged === "notification" ? "true" : undefined}
 >
   {#if lastChanged === "notification" && notification}
-    {#if notification.source === "windows"}
-      <Notification notification={notification.notification} />
-    {:else}
-      <CommunicationNotification notification={notification.notification} />
-    {/if}
+    <Notification notification={notification.notification} />
   {/if}
 
   {#if lastChanged === "workspace" && activeWorkspaceData}

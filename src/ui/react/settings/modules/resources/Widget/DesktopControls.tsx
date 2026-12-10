@@ -125,18 +125,24 @@ export function DesktopOrganizerSettings() {
       setBusy(false);
     }
   }
-  if (!controls || unavailable) {
-    return (
+  return (
+    <>
+      <SettingsGroup title={t("desktop_controls.widgets")} description={t("desktop_controls.widgets_hint")} icon="TbLayoutGrid">
+        {(["weather", "tasks", "calendar", "clock", "widgetPositionsLocked"] as const).map((key) => (
+          <SettingsOption key={key} label={t(`desktop_controls.${key}`)}
+            action={<Switch aria-label={t(`desktop_controls.${key}`)} checked={!!controls?.[key]}
+              disabled={!controls || unavailable || busy} onChange={(value) => change({ [key]: value })} />}
+          />
+        ))}
+      </SettingsGroup>
+      {!controls || unavailable ? (
       <SettingsGroup
         title={t("desktop_controls.title")}
         description={t(unavailable ? "desktop_controls.unavailable" : "desktop_controls.loading")}
       >
         <Button onClick={refresh} loading={busy}>{t("desktop_controls.refresh")}</Button>
       </SettingsGroup>
-    );
-  }
-  return (
-    <>
+      ) : (<>
       <OrganizerGlass controls={controls} change={change} busy={busy} />
       <SettingsGroup title={t("desktop_controls.icons")} description={t("desktop_controls.live")} icon="TbLayoutGrid">
         <SettingsOption
@@ -220,6 +226,7 @@ export function DesktopOrganizerSettings() {
           />
         ))}
       </SettingsGroup>
+      </>)}
     </>
   );
 }

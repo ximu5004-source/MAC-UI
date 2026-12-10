@@ -190,7 +190,9 @@ namespace MacUI.Desktop.Native
         internal object Controls()
         {
             var spacing = Json.Map(Data, "iconSpacing");
+            var widgets = Json.Map(Data, "desktopWidgets");
             return new { arrangeMode = Categorized ? "category" : "name", iconSize = IconSize, snapToGrid = Json.Flag(Data, "snapToGrid", true), showGrid = Json.Flag(Data, "showGrid"), layoutLocked = Locked, glassTransparency = GlassTransparency, glassBlur = GlassBlur,
+                weather = Json.Flag(widgets, "weather"), tasks = Json.Flag(widgets, "tasks"), calendar = Json.Flag(widgets, "calendar"), clock = Json.Flag(widgets, "clock"), widgetPositionsLocked = Json.Flag(widgets, "positionsLocked"),
                 snapBoxes = Json.Flag(Data, "snapBoxes", true), horizontalSpacing = Json.Number(spacing, "horizontal", 8), verticalSpacing = Json.Number(spacing, "vertical", 10) };
         }
         internal void Patch(Dictionary<string, object> patch)
@@ -202,11 +204,14 @@ namespace MacUI.Desktop.Native
                 if ((value.Key == "glassTransparency" || value.Key == "glassBlur") && value.Value is int && (int)value.Value >= 0 && (int)value.Value <= 100) continue;
                 if ((value.Key == "horizontalSpacing" || value.Key == "verticalSpacing") && value.Value is int && (int)value.Value >= 0 && (int)value.Value <= 64) continue;
                 if (new[] { "snapToGrid", "showGrid", "layoutLocked", "snapBoxes" }.Contains(value.Key) && value.Value is bool) continue;
+                if ((DesktopCards.Kinds.Contains(value.Key) || value.Key == "widgetPositionsLocked") && value.Value is bool) continue;
                 throw new ArgumentException("Invalid desktop setting: " + value.Key);
             }
             foreach (var value in patch)
             {
-                if (value.Key == "horizontalSpacing") Json.Map(Data, "iconSpacing")["horizontal"] = value.Value;
+                if (DesktopCards.Kinds.Contains(value.Key)) Json.Map(Data, "desktopWidgets")[value.Key] = value.Value;
+                else if (value.Key == "widgetPositionsLocked") Json.Map(Data, "desktopWidgets")["positionsLocked"] = value.Value;
+                else if (value.Key == "horizontalSpacing") Json.Map(Data, "iconSpacing")["horizontal"] = value.Value;
                 else if (value.Key == "verticalSpacing") Json.Map(Data, "iconSpacing")["vertical"] = value.Value;
                 else Data[value.Key] = value.Value;
             }

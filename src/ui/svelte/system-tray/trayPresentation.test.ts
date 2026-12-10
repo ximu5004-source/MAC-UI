@@ -3,6 +3,8 @@ import { test } from "node:test";
 import type { SysTrayIcon } from "@macui/lib/types";
 import { allTrayItems, trayIconKey, trayIconLabel, trayPanelSize } from "./trayPresentation.ts";
 
+import { toolbarPinKey, isOnToolbar } from "libs/ui/svelte/utils/trayPresentation";
+
 function icon(uid: number, overrides: Partial<SysTrayIcon> = {}): SysTrayIcon {
   return {
     stable_id: { HandleUid: [100, uid] },
@@ -68,4 +70,26 @@ test("Task Manager renders one tile per callback window and forwards the visible
   const hidden = Array.from({ length: 12 }, (_, i) => meter(i, false));
   assert.deepEqual(allTrayItems([...hidden, meter(15, true)]).map(x => x.uid), [15]);
   assert.equal(allTrayItems([meter(2, false), meter(3, true, 14)]).length, 2);
+});
+
+test("pin identity survives new handles, changed tooltips, and rotating Task Manager meters", () => {
+  const first = icon(1, { executable: "C:/Apps/Example.exe" });
+  const restart = { ...first, executable: "c:/apps/example.exe", stable_id: { HandleUid: [200, 1] as [number, number] }, tooltip: "" };
+  const key = toolbarPinKey(first)!;
+  assert.equal(toolbarPinKey(restart), key);
+  assert.equal(isOnToolbar(restart, { [key]: true }), true);
+  assert.notEqual(toolbarPinKey({ ...first, uid: 2 }), key);
+  const meter = { ...first, executable: "C:/Windows/System32/Taskmgr.exe" };
+  assert.equal(toolbarPinKey(meter), toolbarPinKey({ ...meter, uid: 12 }));
+  assert.equal(toolbarPinKey(icon(1)), null);
+  assert.equal(toolbarPinKey(icon(1, { stable_id: { Guid: "ABC" } })), "guid:abc");
+});
+
+test("automatic icons can be removed and explicit pins have no eight-item cutoff", () => {
+  const wecom = icon(1, { executable: "WXWork.exe" });
+  assert.equal(isOnToolbar(wecom, {}), true);
+  assert.equal(isOnToolbar(wecom, { [toolbarPinKey(wecom)!]: false }), false);
+  const icons = Array.from({ length: 12 }, (_, i) => icon(i, { executable: "Tool.exe" }));
+  const pins = Object.fromEntries(icons.map(item => [toolbarPinKey(item)!, true]));
+  assert.equal(allTrayItems(icons).filter(item => isOnToolbar(item, pins)).length, 12);
 });

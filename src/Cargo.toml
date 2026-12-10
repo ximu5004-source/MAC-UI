@@ -1,6 +1,6 @@
 [package]
 name = "macui"
-version = "4.3.1"
+version = "4.3.8"
 description = "MAC UI by JONA"
 authors = ["JONA", "eythaann (upstream Seelen UI)"]
 license = "AGPL-3.0-or-later"
@@ -128,6 +128,7 @@ windows = { workspace = true, features = [
     "Win32_System_StationsAndDesktops",
     "Win32_System_RemoteDesktop",
     "Win32_System_ProcessStatus",
+    "Win32_System_Performance",
     "Wdk_System_Threading",
     "Wdk_System_SystemInformation",
     "Wdk_System_SystemServices",

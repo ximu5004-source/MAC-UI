@@ -1,5 +1,4 @@
-import { MacUiWegSide } from "@macui/lib/types";
-import { currentMonitorId, monitors, mousePos } from "./getters.svelte.ts";
+import { currentMonitorId, monitors } from "./getters.svelte.ts";
 
 const _currentMonitor = $derived.by(() => {
   const monitor = monitors.value.find((m) => m.id === currentMonitorId);
@@ -9,38 +8,9 @@ const _currentMonitor = $derived.by(() => {
   return monitor;
 });
 
-const THRESHOLD = 2;
-function inRange(value: number, origin: number) {
-  return value >= origin - THRESHOLD && value <= origin + THRESHOLD;
-}
-
-const _mouseAtEdge = $derived.by((): MacUiWegSide | null => {
-  const box = _currentMonitor.rect;
-  const x = mousePos.value.x;
-  const y = mousePos.value.y;
-
-  const isOutHorizontally = x < box.left || x > box.right;
-  if (!isOutHorizontally) {
-    if (inRange(y, box.top)) return MacUiWegSide.Top;
-    if (inRange(y, box.bottom - 1)) return MacUiWegSide.Bottom;
-  }
-
-  const isOutVertically = y < box.top || y > box.bottom;
-  if (!isOutVertically) {
-    if (inRange(x, box.left)) return MacUiWegSide.Left;
-    if (inRange(x, box.right - 1)) return MacUiWegSide.Right;
-  }
-
-  return null;
-});
-
 class SystemState {
   get currentMonitor() {
     return _currentMonitor;
-  }
-
-  get mouseAtEdge(): MacUiWegSide | null {
-    return _mouseAtEdge;
   }
 }
 

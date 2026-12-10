@@ -276,6 +276,7 @@ macui_commands_declaration! {
 
     // system tray
     GetSystemTrayIcons = get_system_tray_icons() -> Vec<SysTrayIcon>,
+    OpenSystemTrayApp = open_system_tray_app(id: SysTrayIconId),
     SendSystemTrayIconAction = send_system_tray_icon_action(id: SysTrayIconId, action: SystrayIconAction),
 
     // Notifications
@@ -302,6 +303,7 @@ macui_commands_declaration! {
     GetSystemDisks = get_system_disks() -> Vec<Disk>,
     GetSystemNetwork = get_system_network() -> Vec<NetworkStatistics>,
     GetSystemMemory = get_system_memory() -> Memory,
+    GetSystemGpuUsage = get_system_gpu_usage() -> Option<f64>,
     GetSystemCores = get_system_cores() -> Vec<Core>,
 
     // Bluetooth

@@ -448,6 +448,61 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an interactive Windows desktop"]
+    fn toolbar_opens_minimized_owner_and_keeps_visible_window_open() {
+        use crate::modules::apps::activation::open_tray_app;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, SW_SHOWMINNOACTIVE, ShowWindow, WS_EX_APPWINDOW,
+            WS_EX_TOOLWINDOW, WS_OVERLAPPEDWINDOW,
+        };
+        use windows::core::w;
+
+        struct OwnedWindow(HWND);
+        impl Drop for OwnedWindow {
+            fn drop(&mut self) {
+                let _ = unsafe { DestroyWindow(self.0) };
+            }
+        }
+        let create = |style| {
+            OwnedWindow(unsafe {
+                CreateWindowExW(
+                    style,
+                    w!("STATIC"),
+                    w!("MAC UI toolbar activation test"),
+                    WS_OVERLAPPEDWINDOW,
+                    40,
+                    40,
+                    200,
+                    100,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .unwrap()
+            })
+        };
+        let main = create(WS_EX_APPWINDOW);
+        let callback = create(WS_EX_TOOLWINDOW);
+        let manager = seeded_manager();
+        let id = manager.icons.values()[0].stable_id.clone();
+        manager.icons.get(&id, |icon| {
+            icon.window_handle = Some(callback.0.0 as isize);
+            icon.executable = Some(std::env::current_exe().unwrap());
+        });
+        let window = Window::from(main.0);
+        let _ = unsafe { ShowWindow(main.0, SW_SHOWMINNOACTIVE) };
+        assert!(window.is_minimized());
+        for _ in 0..2 {
+            open_tray_app(&manager, &id).unwrap();
+            assert!(window.is_visible() && !window.is_minimized() && window.is_focused());
+            assert!(!Window::from(callback.0).is_visible());
+        }
+        drop(callback);
+        assert!(open_tray_app(&manager, &id).is_err());
+    }
+
+    #[test]
     fn guidless_modify_and_delete_operate_on_the_original_guid_entry() {
         let manager = seeded_manager();
         let mut data = partial_data();

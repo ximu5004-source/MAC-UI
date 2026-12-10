@@ -40,10 +40,26 @@ namespace MacUI.Desktop.Native
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
                 { writer.Write(content); writer.Flush(); stream.Flush(true); }
-                if (File.Exists(path)) File.Replace(temporary, path, backup);
+                if (File.Exists(path)) Replace(temporary, path, backup);
                 else File.Move(temporary, path);
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        }
+        private static void Replace(string temporary, string path, string backup)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try { File.Replace(temporary, path, backup); return; }
+                catch (IOException error)
+                {
+                    int code = error.HResult;
+                    bool retryable = code == unchecked((int)0x80070020) || code == unchecked((int)0x80070021) || code == unchecked((int)0x80070497);
+                    if (!retryable || attempt >= 5 || !File.Exists(temporary) || !File.Exists(path)) throw;
+                    // These errors leave both files in place, so a short-lived reader
+                    // can release its handle before the atomic replacement is retried.
+                    System.Threading.Thread.Sleep(40 << attempt);
+                }
+            }
         }
     }
 
@@ -98,8 +114,10 @@ namespace MacUI.Desktop.Native
             english = (Dictionary<string, object>)languages["en"];
             SetLanguage(locale);
         }
+        internal string Language { get; private set; }
         internal void SetLanguage(string locale)
         {
+            Language = languages.ContainsKey(locale) ? locale : "en";
             object language;
             current = languages.TryGetValue(locale, out language) ? (Dictionary<string, object>)language : english;
         }
