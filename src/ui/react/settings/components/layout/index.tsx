@@ -4,7 +4,9 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { settingsDialogs } from "../SettingsDialogs";
 import { useTranslation } from "react-i18next";
 import { hasChanges, restoreToLastSaved } from "../../state/mod";
-import { Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { Icon } from "libs/ui/react/components/Icon";
+import { sections } from "../../modules/Hub/catalog";
 
 import { Header } from "../header/index.tsx";
 import { trackFrostedSurfaces } from "libs/ui/svelte/utils/frostedSurfaces";
@@ -18,6 +20,7 @@ export function Layout() {
   const find = params.get("find");
   const section = params.get("section");
   const resourceId = params.get("id");
+  const showNavigation = location.pathname !== "/";
 
   useEffect(() => {
     const frost = trackFrostedSurfaces(".mac-settings-surface");
@@ -84,8 +87,18 @@ export function Layout() {
   }, [t]);
 
   return (
-    <div className={`${cs.layout} mac-settings-surface`}>
+    <div className={`${cs.layout} mac-settings-surface`} data-navigation={showNavigation}>
       <Header />
+      {showNavigation && (
+        <nav className={cs.categories} aria-label={t("settings_home.title")}>
+          {sections.map(({ route, icon, key }) => (
+            <NavLink key={route} to={route}>
+              <Icon iconName={icon} size={19} />
+              <span>{t(`settings_home.${key}`)}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
       <main ref={contentRef} className={cs.content} id="settings-content">
         <div key={location.pathname} className={cs.page}>
           <Outlet />

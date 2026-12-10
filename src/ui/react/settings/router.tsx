@@ -10,6 +10,7 @@ function ExistingEntry() {
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
   const id = params.get("id") || "";
+  if (pathname === "/widget" && id === "@macui/window-manager") return <Navigate to="/windows" replace />;
   if (pathname === "/widget" && !widgetGroups[id]) return <WidgetView />;
   const destination = pathname === "/widget"
     ? widgetRoute(id)

@@ -1,6 +1,8 @@
 :root {
   color-scheme: light;
-  --mac-window-radius: 26px;
+  --mac-frame-inset: 12px;
+  --mac-capsule-radius: 27px;
+  --mac-window-radius: calc(var(--mac-capsule-radius) + var(--mac-frame-inset));
   --config-border-radius: 24px;
   --z-header: 1;
   --z-docs-menu: 2;

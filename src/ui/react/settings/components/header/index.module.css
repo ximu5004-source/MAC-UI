@@ -7,10 +7,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 12px 14px 0;
+  margin: var(--mac-frame-inset) var(--mac-frame-inset) 0;
   padding: 8px 10px 8px 12px;
   min-height: 54px;
-  border-radius: 28px;
+  border-radius: var(--mac-capsule-radius);
   background: var(--mac-surface);
   box-shadow: var(--mac-shadow);
 }
@@ -137,8 +137,5 @@
   }
   .brand > span {
     display: none;
-  }
-  .header {
-    margin-inline: 10px;
   }
 }

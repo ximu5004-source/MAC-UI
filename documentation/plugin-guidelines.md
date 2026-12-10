@@ -40,7 +40,7 @@ For Seelen UI's own built-in widgets that accept plugins, see the dedicated guid
 
 - [Toolbar Plugins](./toolbar-plugins) — `@seelen/fancy-toolbar`
 - [Dock Plugins](./dock-plugins) — `@seelen/weg`
-- [Window Manager Layouts](./wm-layouts) — `@seelen/window-manager`
+- [Historical window layout schema](./wm-layouts) — retired in MAC UI after 4.3.8.
 
 If you are building your own widget and want to support plugins, you are free to design any `plugin` schema you like —
 document it for your users the same way the three guides above document Seelen UI's built-in widgets.

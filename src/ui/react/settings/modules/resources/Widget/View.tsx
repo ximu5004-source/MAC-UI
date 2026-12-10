@@ -31,7 +31,6 @@ import { MacUiWegSettings } from "./macuiweg/infra.tsx";
 import { FancyToolbarSettings } from "./fancyToolbar/infra.tsx";
 import { WallSettings } from "./Wall/infra.tsx";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
-import { WindowManagerSettings } from "./WindowManager/main/infra/index.tsx";
 import { DesktopOrganizerSettings } from "./DesktopControls";
 
 export function WidgetConfiguration({
@@ -221,14 +220,6 @@ export function WidgetSettings({ widgetId }: { widgetId: WidgetId }) {
     return (
       <WidgetConfiguration widgetId={widgetId}>
         <MacUiWegSettings />
-      </WidgetConfiguration>
-    );
-  }
-
-  if (widgetId === "@macui/window-manager") {
-    return (
-      <WidgetConfiguration widgetId={widgetId}>
-        <WindowManagerSettings />
       </WidgetConfiguration>
     );
   }

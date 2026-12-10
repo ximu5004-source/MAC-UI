@@ -52,7 +52,6 @@ const widgets = [
   "weg",
   "toolbar",
   "apps-menu",
-  "window-manager",
   "task-switcher",
   "flyouts",
   "wallpaper-manager",
@@ -90,17 +89,8 @@ Object.assign(byWidget["@macui/fancy-toolbar"], {
   delayToHide: 200,
   delayToShow: 100,
 });
-Object.assign(byWidget["@macui/window-manager"], {
-  border: { enabled: false, width: 2, offset: 0 },
-  floating: { width: 800, height: 600 },
-  animations: { enabled: true, durationMs: 200, easeFunction: "Linear" },
-  workspaceGap: 8,
-  workspacePadding: 8,
-  workspaceMargin: { left: 0, top: 0, right: 0, bottom: 0 },
-  resizeDelta: 10,
-  dragBehavior: "Sort",
-  stackBarVisibility: "Always",
-});
+// A pre-upgrade settings file can still contain the retired widget.
+byWidget["@macui/window-manager"] = { enabled: true };
 Object.assign(byWidget["@macui/wallpaper-manager"], {
   interval: 3600,
   randomize: false,
@@ -325,6 +315,32 @@ try {
     for (const category of categories) {
       await page.locator(`main a[href="#/${category}"]`).click();
       await page.locator("main h1").waitFor();
+      const currentCategory = page.locator('nav a[aria-current="page"]');
+      assert.equal(await currentCategory.getAttribute("href"), "#/" + category);
+      const offsets = await page.locator("header").evaluate((header) => {
+        const frame = header.parentElement;
+        const outer = frame.getBoundingClientRect(), inner = header.getBoundingClientRect();
+        const difference = parseFloat(getComputedStyle(frame).borderTopLeftRadius) - inner.height / 2;
+        return [inner.left - outer.left, inner.top - outer.top, outer.right - inner.right,
+          parseFloat(getComputedStyle(header).borderTopLeftRadius) - inner.height / 2, difference];
+      });
+      for (const inset of offsets.slice(0, 3)) assert.ok(Math.abs(inset - offsets[4]) < 0.6);
+      assert.ok(Math.abs(offsets[3]) < 0.6);
+      if (category === "system") {
+        const monitors = page.locator('[data-section="monitors"]');
+        await monitors.getByText("壁纸设置", { exact: true }).first().waitFor();
+        assert.ok(await monitors.getByText("顶部栏", { exact: true }).count());
+        assert.ok(await monitors.getByText("Dock 栏", { exact: true }).count());
+        assert.equal(await monitors.getByText("窗口布局", { exact: true }).count(), 0);
+        const rules = page.locator('[data-section="applications"]');
+        assert.ok(await rules.getByText("没有互动", { exact: true }).count());
+        assert.ok(await rules.getByText("在所有工作区中显示", { exact: true }).count());
+        assert.equal(await rules.getByText(/^Twm -/).count(), 0);
+      }
+      if (category === "windows") {
+        assert.equal(await page.locator('[data-section="window-manager"]').count(), 0);
+        assert.equal(await page.locator('[data-section="task-switcher"]').count(), 1);
+      }
       assert.equal(await page.locator("main > div").evaluate((el) => getComputedStyle(el).opacity), "1");
       assert.equal(await page.locator("main nav, main [role=tablist], main details").count(), 0);
       assert.ok(await page.locator("main [data-setting]").count() > 0, `${category} has controls`);
@@ -534,7 +550,7 @@ try {
   await page.waitForFunction(() => window.exitCalls.length === 2);
   assert.equal(await page.getByRole("dialog").count(), 0);
   await page.waitForFunction(() => window.lastFrost?.rects?.length === 1);
-  assert.deepEqual(await page.evaluate(() => window.lastFrost.rects[0]), [0, 0, 1000, 740, 26]);
+  assert.deepEqual(await page.evaluate(() => window.lastFrost.rects[0]), [0, 0, 1000, 740, 39]);
   assert.equal(await page.locator("html").getAttribute("data-native-frosted"), "true");
   await page.screenshot({ path: path.join(output, "notifications-glass-1000.png"), animations: "disabled" });
   await navigate("/appearance");
@@ -545,6 +561,8 @@ try {
   await page.keyboard.press("Control+k");
   const searchInput = page.getByRole("dialog").getByRole("textbox");
   await page.waitForFunction(() => document.activeElement?.matches('[role="dialog"] input'));
+  await searchInput.fill("Twm -");
+  assert.equal(await page.locator("#settings-search-results a").count(), 0);
   await searchInput.fill("灵动岛");
   await page.locator('#settings-search-results a[href*="section=dynamic-island"]').first().waitFor();
   await searchInput.fill("通知");
@@ -564,6 +582,7 @@ try {
       ["/shortcuts", "/windows?section=shortcuts"],
       ["/monitors", "/system?section=monitors"],
       ["/specific_apps", "/system?section=applications"],
+      ["/widget?id=%40macui%2Fwindow-manager", "/windows"],
       ["/wallpapers", "/appearance?section=wallpapers"],
     ]
   ) {

@@ -1,5 +1,7 @@
 # Window Manager Layouts — `@seelen/window-manager`
 
+Historical plugin reference. MAC UI retired its built-in window layout tool after version 4.3.8.
+
 This is one concrete example of the generic Plugin mechanism described in [plugin guidelines](./plugin-guidelines): the
 tiling Window Manager (`@seelen/window-manager`) is the target widget, and this page documents **its** schema for
 `plugin`, and **its** rules for parsing that data into a live layout tree. None of this is special-cased in Seelen UI's

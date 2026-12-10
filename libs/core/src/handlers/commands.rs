@@ -257,11 +257,7 @@ macui_commands_declaration! {
     WegPinItem = weg_pin_item(path: PathBuf),
     WegImportPinnedTaskbarItems = weg_import_pinned_taskbar_items() -> usize,
 
-    // Windows Manager
-    WmGetRenderTree = wm_get_render_tree() -> TwmGlobalRuntimeTree,
-    SetAppWindowsPositions = set_app_windows_positions(positions: HashMap<isize, Rect>),
     RequestFocus = request_focus(hwnd: isize),
-    WmSetStackActiveWindow = wm_set_stack_active_window(hwnd: isize),
 
     // Network
     WlanScan = wlan_scan(),

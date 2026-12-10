@@ -2,7 +2,7 @@ import { process } from "@macui/lib/tauri";
 import { Button } from "antd";
 import { Icon } from "libs/ui/react/components/Icon";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
 import { SettingsSearch } from "../navigation";
@@ -15,6 +15,20 @@ export function Header() {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const nativeWindow = getCurrentWebviewWindow();
+  const headerRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty("--mac-capsule-radius", `${header.getBoundingClientRect().height / 2}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--mac-capsule-radius");
+    };
+  }, []);
   async function save() {
     if (!hasChanges.value || saving) return;
     setSaving(true);
@@ -25,7 +39,7 @@ export function Header() {
     }
   }
   return (
-    <header className={cs.header} data-tauri-drag-region>
+    <header ref={headerRef} className={cs.header} data-tauri-drag-region>
       <div className={cs.title}>
         <NavLink to="/" className={cs.brand} aria-label={t("header.labels.home")}>
           <img src="./mac-ui.svg" alt="" width={30} height={30} />

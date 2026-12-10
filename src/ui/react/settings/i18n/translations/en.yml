@@ -31,7 +31,7 @@ settings_home:
   toolbar: "Top bar & notifications"
   toolbar_hint: "Dynamic Island, top bar, message alerts and system overlays"
   windows: "Windows & shortcuts"
-  windows_hint: "Window layouts, switching and keyboard controls"
+  windows_hint: "Task switching and keyboard shortcuts"
   appearance: "Appearance"
   appearance_hint: "Glass, contrast and wallpapers"
   system: "System"

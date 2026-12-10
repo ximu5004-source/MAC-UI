@@ -30,7 +30,7 @@ settings_home:
   toolbar: "頂部列與通知"
   toolbar_hint: "頂部列、訊息提醒與系統浮層"
   windows: "視窗與快捷鍵"
-  windows_hint: "視窗排列、工作切換與鍵盤操作"
+  windows_hint: "工作切換與鍵盤快速鍵"
   appearance: "外觀"
   appearance_hint: "玻璃質感、對比度與桌布"
   system: "系統設定"

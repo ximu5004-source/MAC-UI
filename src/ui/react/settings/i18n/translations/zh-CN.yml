@@ -31,7 +31,7 @@ settings_home:
   toolbar: "顶部栏与通知"
   toolbar_hint: "灵动岛、顶部栏、消息提醒与系统浮层"
   windows: "窗口与快捷键"
-  windows_hint: "窗口排列、任务切换与键盘操作"
+  windows_hint: "任务切换与键盘快捷键"
   appearance: "外观"
   appearance_hint: "玻璃质感、对比度与壁纸"
   system: "系统设置"

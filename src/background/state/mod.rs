@@ -2,18 +2,8 @@ pub mod application;
 pub mod infrastructure;
 
 use application::AppSettings;
-use macui_core::{
-    resource::{PluginId, WidgetId},
-    state::{
-        WorkspaceId,
-        twm::TwmPlugin,
-        value::{KnownPlugin, PluginValue},
-    },
-    system_state::MonitorId,
-};
+use macui_core::{resource::WidgetId, system_state::MonitorId};
 use uuid::Uuid;
-
-use crate::resources::RESOURCES;
 
 impl AppSettings {
     pub fn is_widget_enabled(&self, widget_id: &WidgetId) -> bool {
@@ -42,71 +32,6 @@ impl AppSettings {
                 .map_or_else(Default::default, |i| i.keys().cloned().collect()),
             None => Vec::new(),
         }
-    }
-
-    pub fn get_wm_layout(&self, workspace_id: &WorkspaceId) -> TwmPlugin {
-        let base = TwmPlugin::default();
-
-        let layout_id = self.get_wm_layout_id(workspace_id);
-
-        let mut plugin_with_layout = None;
-        RESOURCES.plugins.any_sync(|_, p| {
-            if p.id == layout_id {
-                plugin_with_layout = Some(p.clone());
-                true
-            } else {
-                false
-            }
-        });
-
-        let Some(plugin) = plugin_with_layout else {
-            return base;
-        };
-
-        let PluginValue::Known(plugin) = &plugin.plugin else {
-            return base;
-        };
-
-        let KnownPlugin::WManager(layout) = &**plugin else {
-            return base;
-        };
-
-        *layout.clone()
-    }
-
-    pub fn get_wm_layout_id(&self, _workspace_id: &WorkspaceId) -> PluginId {
-        let mut default = self.settings.by_widget.wm.default_layout.clone();
-        if !default.is_valid() {
-            default = "@default/wm-bspwm".into();
-        }
-
-        /* let Ok(id) = monitor.stable_id() else {
-            return default;
-        }; */
-
-        /* let config = match self.settings.monitors_v3.get(&id) {
-            Some(config) => config,
-            None => return default,
-        };
-
-        let workspace = match config.workspaces_v2.get(workspace_idx) {
-            Some(workspace) => workspace,
-            None => return default,
-        };
-
-        match &workspace.layout {
-            Some(layout_id) => {
-                let layout_id: PluginId = layout_id.as_str().into();
-                if layout_id.is_valid() {
-                    layout_id
-                } else {
-                    default
-                }
-            }
-            None => default,
-        } */
-
-        default
     }
 
     pub fn locale(&self) -> &String {

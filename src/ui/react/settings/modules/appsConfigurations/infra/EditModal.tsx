@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { defaultAppConfig } from "../app/default.ts";
 
-import type { AppConfigurationExtended } from "../domain.ts";
+import { type AppConfigurationExtended, editableAppFlags } from "../domain.ts";
 
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../components/SettingsBox/index.tsx";
 import { Identifier } from "./Identifier.tsx";
@@ -149,16 +149,15 @@ export const EditAppModal = ({ idx, onCancel, onSave, isNew, open, readonlyApp }
         </SettingsGroup>
 
         <SettingsGroup>
-          {Object.values(AppExtraFlag).map((value) => {
-            if (value === AppExtraFlag.Unknown) return null;
+          {editableAppFlags.map((value) => {
             return (
               <SettingsOption
                 key={value}
                 label={t(`apps_configurations.app.options.${value}`)}
                 action={
                   <Switch
-                    value={app.options.includes(value as any as AppExtraFlag)}
-                    onChange={onChangeOption.bind(this, value as any as AppExtraFlag)}
+                    value={app.options.includes(value)}
+                    onChange={onChangeOption.bind(this, value)}
                   />
                 }
               />

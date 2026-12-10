@@ -17,7 +17,6 @@ export const widgetGroups: Record<string, string> = {
   "@macui/weg": "/dock",
   "@macui/fancy-toolbar": "/toolbar",
   "@macui/apps-menu": "/dock",
-  "@macui/window-manager": "/windows",
   "@macui/task-switcher": "/windows",
   "@macui/flyouts": "/toolbar",
   "@macui/wallpaper-manager": "/appearance",
@@ -85,7 +84,6 @@ export function searchSettings(query: string, t: TFunction, i18n: I18n): Destina
     ["performance", pageRoutes["/general"]!],
     ["weg", widgetRoute("@macui/weg")],
     ["toolbar", widgetRoute("@macui/fancy-toolbar")],
-    ["wm", widgetRoute("@macui/window-manager")],
     ["wall", widgetRoute("@macui/wallpaper-manager")],
     ["shortcuts", pageRoutes["/shortcuts"]!],
     ["desktop_glass", "/appearance"],
@@ -104,7 +102,9 @@ export function searchSettings(query: string, t: TFunction, i18n: I18n): Destina
         });
       }
     } else if (value && typeof value === "object") {
-      Object.entries(value).filter(([key]) => !/(description|hint|tooltip|_tip$|^theme$|^icon_pack$)/i.test(key))
+      Object.entries(value)
+        .filter(([key]) => !/(description|hint|tooltip|_tip$|^theme$|^icon_pack$)/i.test(key))
+        .filter(([key]) => !["wm_options_label", "WmFloat", "WmForce", "WmUnmanage"].includes(key))
         .forEach(([, v]) => add(v, route));
     }
   };

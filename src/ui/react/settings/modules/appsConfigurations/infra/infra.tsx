@@ -1,4 +1,4 @@
-import { type AppConfig, AppExtraFlag } from "@macui/lib/types";
+import type { AppConfig } from "@macui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Input, Modal, Switch, Table, Tooltip } from "antd";
 import type { ColumnsType, ColumnType } from "antd/es/table";
@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../../shared/utils/app.ts";
 import { getSorterByBool, getSorterByText } from "../app/filters.ts";
 
-import type { AppConfigurationExtended } from "../domain.ts";
+import { type AppConfigurationExtended, editableAppFlags } from "../domain.ts";
 
 import { EditAppModal } from "./EditModal.tsx";
 import cs from "./index.module.css";
@@ -54,8 +54,7 @@ const getColumns = (t: TFunction): ColumnsType<AppConfigurationExtended> => {
       },
       sorter: getSorterByText("category"),
     },
-    ...Object.values(AppExtraFlag)
-      .filter((option) => option !== AppExtraFlag.Unknown)
+    ...editableAppFlags
       .map(
         (option) => ({
           title: t(`apps_configurations.app.options.${option}`),

@@ -11,7 +11,6 @@ pub mod toolbar;
 pub mod wallpaper_manager;
 pub mod webview;
 pub mod weg;
-pub mod window_manager;
 
 use std::{
     path::{Path, PathBuf},
@@ -46,6 +45,16 @@ use crate::{
 
 static PENDING_TRIGGERS: LazyLock<SyncHashMap<WidgetWebviewLabel, WidgetTriggerPayload>> =
     LazyLock::new(SyncHashMap::new);
+
+/// Focus a widget when another popup hands control back to it.
+#[tauri::command(async)]
+pub fn request_focus(hwnd: isize) -> Result<()> {
+    let window = crate::windows_api::window::Window::from(hwnd);
+    if window.is_window() {
+        window.focus()?;
+    }
+    Ok(())
+}
 
 #[tauri::command(async)]
 pub fn set_current_widget_status(

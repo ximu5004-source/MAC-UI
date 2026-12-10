@@ -54,7 +54,7 @@ impl SettingsByWidget {
         match widget_id.as_str() {
             "@macui/weg" => self.weg.enabled,
             "@macui/fancy-toolbar" => self.fancy_toolbar.enabled,
-            "@macui/window-manager" => self.wm.enabled,
+            "@macui/window-manager" => false,
             "@macui/wallpaper-manager" => self.wall.enabled,
             // Shell replacements are opt-in; an absent entry must preserve Windows behavior.
             "@macui/desktop-shell" | "@macui/apps-menu" => {
@@ -72,7 +72,7 @@ impl SettingsByWidget {
         match widget_id.as_str() {
             "@macui/weg" => self.weg.enabled = enabled,
             "@macui/fancy-toolbar" => self.fancy_toolbar.enabled = enabled,
-            "@macui/window-manager" => self.wm.enabled = enabled,
+            "@macui/window-manager" => self.wm.enabled = false,
             "@macui/wallpaper-manager" => self.wall.enabled = enabled,
             _ => match self.others.entry(widget_id.clone()) {
                 std::collections::hash_map::Entry::Occupied(mut o) => {

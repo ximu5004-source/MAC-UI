@@ -188,7 +188,6 @@ pub fn register_invoke_handler(app_builder: Builder<Wry>) -> Builder<Wry> {
     use crate::widgets::toolbar::wallpaper_contrast::*;
     use crate::widgets::wallpaper_manager::handlers::*;
     use crate::widgets::weg::handler::*;
-    use crate::widgets::window_manager::handler::*;
     use crate::widgets::*;
 
     use crate::backups::infrastructure::*;

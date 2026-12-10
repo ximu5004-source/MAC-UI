@@ -25,7 +25,7 @@ impl ResourceManager {
         let show_premiums = SessionManager::instance().lock().has_premium_access();
         let mut widgets = Vec::new();
         self.widgets.iter_sync(|_, v| {
-            if v.metadata.premium && !show_premiums {
+            if v.id.as_str() == "@macui/window-manager" || (v.metadata.premium && !show_premiums) {
                 return true;
             }
             widgets.push(v.clone());
