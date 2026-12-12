@@ -34,6 +34,10 @@ pub enum WegItem {
     #[serde(alias = "PinnedApp", alias = "Pinned")]
     DeprecatedOldPinned(OldWegItemData),
     AppOrFile(WegItemData),
+    Folder {
+        id: uuid::Uuid,
+        path: PathBuf,
+    },
     Separator {
         id: uuid::Uuid,
     },
@@ -67,6 +71,7 @@ impl WegItem {
         match self {
             WegItem::DeprecatedOldPinned(data) => &data.id,
             WegItem::AppOrFile(data) => &data.id,
+            WegItem::Folder { id, .. } => id,
             WegItem::Separator { id } => id,
             WegItem::Media { id } => id,
             WegItem::DeprecatedStartMenu { id } => id,
@@ -80,6 +85,7 @@ impl WegItem {
         match self {
             WegItem::DeprecatedOldPinned(data) => data.id = identifier,
             WegItem::AppOrFile(data) => data.id = identifier,
+            WegItem::Folder { id, .. } => *id = identifier,
             WegItem::Separator { id } => *id = identifier,
             WegItem::Media { id } => *id = identifier,
             WegItem::DeprecatedStartMenu { id } => *id = identifier,
@@ -140,7 +146,10 @@ impl WegItems {
         }
 
         if data.subtype == OldWegItemSubtype::Folder {
-            return None;
+            return Some(WegItem::Folder {
+                id: data.id,
+                path: data.path,
+            });
         }
 
         // migration of old scheme before v2.5
@@ -216,6 +225,17 @@ impl WegItems {
     }
 }
 
+#[derive(Debug, Serialize)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DockFolderEntry {
+    pub path: PathBuf,
+    pub name: String,
+    pub directory: bool,
+    pub created_ms: f64,
+    pub modified_ms: f64,
+}
+
 // ===================== DEPRECATED STRUCTS =====================
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -257,6 +277,30 @@ pub struct OldWegItemData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folder_mapping_survives_offline_drives_and_legacy_migration() {
+        let id = uuid::Uuid::new_v4();
+        let path = PathBuf::from(r"Z:\offline\设计");
+        let mut items = WegItems {
+            left: vec![],
+            center: vec![],
+            right: vec![WegItem::DeprecatedOldPinned(OldWegItemData {
+                id,
+                path: path.clone(),
+                subtype: OldWegItemSubtype::Folder,
+                ..Default::default()
+            })],
+            is_reorder_disabled: false,
+        };
+        items.sanitize();
+        let mut loaded: WegItems =
+            serde_json::from_value(serde_json::to_value(items).unwrap()).unwrap();
+        loaded.sanitize();
+        assert!(
+            matches!(loaded.right.as_slice(), [WegItem::Folder { id: key, path: dir }] if *key == id && dir == &path)
+        );
+    }
 
     #[test]
     fn media_migration_preserves_layout_and_pinned_app_data() {

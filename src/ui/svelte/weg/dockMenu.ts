@@ -74,6 +74,14 @@ async function handleBarMenuClick({ key, value }: ContextMenuCallbackPayload) {
         payload: { id: "@macui/settings" as WidgetId },
       });
       break;
+    case "add-folder": {
+      const folder = await dialog.open({ directory: true, title: _t("taskbar_menu.add_folder") });
+      if (folder) {
+        try { await invoke(MacUiCommand.WegPinItem, { path: folder }); }
+        catch { await dialog.message(_t("taskbar_menu.folder_failed"), { kind: "error" }); }
+      }
+      break;
+    }
     case "add-item": {
       const files = await dialog.open({
         title: _t("taskbar_menu.add_file"),
@@ -166,6 +174,13 @@ export function getMacUiWegMenu(
         items: pluginList,
       },
       { type: "Separator" },
+      {
+        type: "Item",
+        key: "add-folder",
+        icon: "TbFolderPlus",
+        label: t("taskbar_menu.add_folder"),
+        callbackEvent: MENU_EVENT,
+      },
       {
         type: "Item",
         key: "add-item",

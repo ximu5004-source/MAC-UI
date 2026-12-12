@@ -96,7 +96,10 @@ pub async fn check_for_webview_optimal_state() -> bool {
         return false;
     }
 
-    wait_for_webview_probe(rx, std::time::Duration::from_secs(3)).await
+    // A cold WebView2 process under a debugger or heavy CPU load can take
+    // several seconds. Keep the real window and HWND checks for local builds.
+    let timeout_secs = if cfg!(debug_assertions) { 45 } else { 3 };
+    wait_for_webview_probe(rx, std::time::Duration::from_secs(timeout_secs)).await
 }
 
 async fn wait_for_webview_probe(

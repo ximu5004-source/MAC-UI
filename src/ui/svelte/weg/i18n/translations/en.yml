@@ -26,6 +26,10 @@ show_desktop:
 start:
   label: Start Menu
 taskbar_menu:
+  add_folder: "Map folder…"
+  folder_failed: "Cannot open folder"
+  open_folder: "Open in Explorer"
+  unmap_folder: "Unmap folder"
   add_file: Pin Custom File
   add_separator: Add Separator
   media: Media Player
@@ -45,3 +49,18 @@ window_animation:
   native: Windows default
   settings: Animation settings…
   save_failed: Could not save the Dock animation setting. Try again.
+
+stack_menu:
+  sort: "Sort By"
+  name: "Name"
+  kind: "Kind"
+  modified: "Date Modified"
+  created: "Date Created"
+  display: "Display As"
+  folder: "Folder"
+  stack: "Stack"
+  view: "View Content As"
+  fan: "Fan"
+  grid: "Grid"
+  list: "List"
+  auto: "Automatic"

@@ -5,6 +5,7 @@
   import UserApplication from "./items/UserApplication.svelte";
   import Separator from "./items/Separator.svelte";
   import PluginItem from "./items/PluginItem.svelte";
+  import FolderItem from "./items/FolderItem.svelte";
 
   interface Props {
     item: SwItem;
@@ -22,6 +23,8 @@
 
 {#if item.type === "AppOrFile"}
   <UserApplication {item} {isOverlay} />
+{:else if item.type === "Folder"}
+  <FolderItem {item} />
 {:else if item.type === "Separator"}
   <Separator {item} />
 {:else if item.type === "Plugin"}

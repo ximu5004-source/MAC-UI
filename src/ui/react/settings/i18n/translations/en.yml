@@ -10,7 +10,7 @@ settings_detail:
   padding_hint: "Space inside the bar"
   import_hint: "Add pinned Windows taskbar applications to the Dock."
   features:
-    dynamic-island: See media playback and your focus timer in the toolbar.
+    dynamic-island: Control media, check the calendar and system performance, and use the focus timer, clipboard and file shelf.
     desktop-shell: "Keep desktop files organized and easy to reach."
     weg: "Keep favorite apps and open windows close at hand."
     apps-menu: "Launch applications and arrange your favorites."

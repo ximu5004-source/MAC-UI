@@ -25,7 +25,12 @@ use crate::{
     windows_api::WindowsApi,
 };
 
-pub struct WidgetWebview(pub tauri::WebviewWindow);
+pub struct WidgetWebview {
+    pub window: tauri::WebviewWindow,
+    // Tauri's hwnd() may wait on the UI thread. Read it once, before the
+    // webview is published in either widget map, and scope it to this window.
+    pub hwnd: isize,
+}
 
 fn restore_native_transparency(hwnd: HWND) -> Result<bool> {
     if !macui_utils::display_recovery::should_restore_native_transparency(
@@ -233,21 +238,21 @@ impl WidgetWebview {
             .additional_browser_args(&args.to_string())
             .build()?;
 
-        let frosted_owner = window.hwnd()?.0 as isize;
+        let hwnd = window.hwnd()?.0 as isize;
         window.on_window_event(move |event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
-                super::frosted::destroyed(frosted_owner);
+                super::frosted::destroyed(hwnd);
             }
         });
 
         // Widgets handle their own show/hide animations, avoid the ones from the system.
         // SAFETY: HWND in windows 0.61 (tauri) and 0.62 (ours) share the same memory layout
-        WindowsApi::set_system_transitions_disabled(HWND(window.hwnd()?.0), true).log_error();
-        Ok(Self(window))
+        WindowsApi::set_system_transitions_disabled(HWND(hwnd as _), true).log_error();
+        Ok(Self { window, hwnd })
     }
 
     pub fn reload(&self) {
-        let window = self.0.clone();
+        let window = self.window.clone();
         std::thread::spawn(move || {
             window.reload().log_error();
         });
@@ -258,14 +263,16 @@ impl Drop for WidgetWebview {
     fn drop(&mut self) {
         // Pods are removed while the widget maps are locked. Destruction may wait
         // for the UI thread and must not occur inside those locks or Destroyed.
-        let window = self.0.clone();
+        let window = self.window.clone();
+        let retired_hwnd = self.hwnd;
         std::thread::spawn(move || {
             if let Some(active) = get_app_handle().get_webview_window(window.label()) {
-                if let (Ok(active_hwnd), Ok(retired_hwnd)) = (active.hwnd(), window.hwnd()) {
-                    // A later incarnation may already have reused this label.
-                    if active_hwnd == retired_hwnd {
-                        let _ = window.destroy();
-                    }
+                // A later incarnation may already have reused this label.
+                if active
+                    .hwnd()
+                    .is_ok_and(|handle| handle.0 as isize == retired_hwnd)
+                {
+                    let _ = window.destroy();
                 }
             }
         });

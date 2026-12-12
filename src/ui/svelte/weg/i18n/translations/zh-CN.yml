@@ -26,6 +26,10 @@ show_desktop:
 start:
   label: 开始菜单
 taskbar_menu:
+  add_folder: "映射文件夹…"
+  folder_failed: "无法打开文件夹"
+  open_folder: "在资源管理器中打开"
+  unmap_folder: "取消映射"
   add_file: 固定自定义文件
   add_separator: 添加分隔符
   media: 媒体播放器
@@ -45,3 +49,18 @@ window_animation:
   native: Windows 默认
   settings: 动画设置…
   save_failed: 无法保存 Dock 动画设置，请重试。
+
+stack_menu:
+  sort: "排序方式"
+  name: "名称"
+  kind: "种类"
+  modified: "修改日期"
+  created: "创建日期"
+  display: "显示为"
+  folder: "文件夹"
+  stack: "叠放"
+  view: "查看内容为"
+  fan: "扇形"
+  grid: "网格"
+  list: "列表"
+  auto: "自动"

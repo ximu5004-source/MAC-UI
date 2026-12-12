@@ -4,13 +4,14 @@
   import { invoke, MacUiCommand, MacUiEvent, subscribe, Widget } from "@macui/lib";
   import { Icon, MissingIcon } from "libs/ui/svelte/components/Icon/index.ts";
   import { previewState } from "./state.svelte.ts";
+  import FolderPanel from "./FolderPanel.svelte";
 
   $effect(() => {
     Widget.getCurrent().ready();
   });
 
   $effect(() => {
-    if (previewState.currentInteractables.length === 0) {
+    if (!previewState.folder && previewState.currentInteractables.length === 0) {
       Widget.self.hide();
     }
   });
@@ -69,6 +70,11 @@
   }
 </script>
 
+{#if previewState.folder}
+  {#key previewState.folder}
+    <FolderPanel root={previewState.folder.path} side={previewState.position} />
+  {/key}
+{:else}
 <div class="weg-item-preview-container macui-std-popover" role="group"
   onpointerenter={() => overPreview = true} onpointerleave={() => overPreview = false}>
   <div class="weg-item-preview-list">
@@ -108,3 +114,4 @@
     {/each}
   </div>
 </div>
+{/if}

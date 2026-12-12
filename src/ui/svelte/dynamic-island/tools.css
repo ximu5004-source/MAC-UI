@@ -1,0 +1,70 @@
+.island-panel .tools {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  font: 13px/1.4 "Segoe UI", sans-serif;
+  --mint: #a7e8cc;
+
+  .actions, .row, button, .symbol {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .actions input {
+    flex: 1;
+    min-width: 120px;
+    border: 1px solid #393939;
+    border-radius: 12px;
+    padding: 7px 12px;
+    background: #1d1d1d;
+    color: white;
+  }
+
+  button {
+    justify-content: center;
+    background: #262626;
+    border: 0;
+    color: #eee;
+    padding: 7px 10px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: background-color 130ms ease;
+  }
+
+  button.primary { background: var(--mint); color: #10261f; font-weight: 600; }
+  button.danger { color: #ff9c93; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+  button:hover:enabled { background: #393939; color: white; }
+
+  .rows {
+    overflow-y: auto;
+    max-height: 290px;
+    min-height: 120px;
+    display: grid;
+    align-content: start;
+    scrollbar-width: thin;
+    gap: 5px;
+  }
+
+  .row { min-width: 0; background: #191919; border-radius: 14px; padding: 5px; gap: 2px; }
+  .row button { background: transparent; color: #bbb; padding: 7px; font-size: 16px; }
+  .row button:hover { background: #333; color: white; }
+  .row button.active { color: var(--mint); }
+  .row .main { min-width: 0; flex: 1; justify-content: flex-start; text-align: left; gap: 11px; }
+  .main[draggable="true"] { cursor: grab; }
+  .main > * { pointer-events: none; }
+  .symbol { width: 34px; height: 34px; flex: none; justify-content: center; color: var(--mint); background: #23332f; border-radius: 10px; overflow: hidden; font-size: 20px; }
+  .symbol img { width: 100%; height: 100%; object-fit: contain; }
+  .caption { display: grid; min-width: 0; gap: 2px; }
+  .caption > * { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  strong { color: white; font-size: 13px; font-weight: 500; }
+  small { color: #aaa; font-size: 11.5px; }
+  .empty { display: flex; justify-content: center; align-items: center; flex-direction: column; gap: 10px; min-height: 142px; background: #121212; border: 1px dashed #414141; color: #ccc; border-radius: 16px; }
+  .empty .svg-icon { color: var(--mint); font-size: 32px; }
+}

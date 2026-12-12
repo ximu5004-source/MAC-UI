@@ -23,6 +23,7 @@
   import { glassAppearanceStyle, GLASS_SETTINGS_WIDGET } from "libs/ui/utils/glassAppearance";
   import "libs/ui/styles/glass-material.css";
   import { attachDockAnimationTargets } from "../animationTargets";
+  import { attachDockMagnification } from "../magnification";
 
   // Workaround for https://github.com/clauderic/dnd-kit/issues/2112
   const manager = createDragDropManager();
@@ -104,6 +105,7 @@
 
 <div
   {@attach attachDockAnimationTargets}
+  {@attach attachDockMagnification}
   role="toolbar"
   tabindex="0"
   data-has-margin={!!settings?.margin}

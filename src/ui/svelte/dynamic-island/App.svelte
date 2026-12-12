@@ -11,6 +11,11 @@
   import Readout from "./Readout.svelte";
   import Calendar from "../calendar-popup/app.svelte";
   import Performance from "./Performance.svelte";
+  import Clipboard from "./Clipboard.svelte";
+  import FileShelf from "./FileShelf.svelte";
+  import { shelf } from "./shelf.svelte";
+  import { uniquePaths } from "./shelf";
+  import "./tools.css";
   import { containsPoint } from "../weg-preview/hoverBounds";
 
   onMount(() => { void Widget.self.ready().catch(console.error); return nowPlayingState.retain(); });
@@ -18,7 +23,29 @@
   const timer = $derived(island.timer);
   let error = $state("");
   let mediaPending = $state(false);
-  let selectedPage = $state<"activity" | "calendar" | "pomodoro" | "performance" | null>(null);
+  const pages = ["activity", "calendar", "pomodoro", "performance", "clipboard", "files"] as const;
+  let selectedPage = $state<typeof pages[number] | null>(null);
+  let receiving = $state(false);
+  let visible = $state(!document.documentElement.hasAttribute("data-widget-hidden"));
+
+  function transfer(paths: string[]) {
+    popup.keepOpen();
+    shelf.add(paths);
+    selectedPage = "files";
+  }
+
+  onMount(() => {
+    const stop = Widget.self.window.onDragDropEvent(({ payload }) => {
+      receiving = payload.type === "enter" || payload.type === "over";
+      if (receiving) popup.keepOpen();
+      if (payload.type === "drop") transfer(uniquePaths(payload.paths));
+    });
+    const remove = Widget.self.onTrigger(({ customArgs }) => {
+      const paths = uniquePaths(customArgs?.shelfPaths);
+      if (paths.length) transfer(paths);
+    });
+    return () => { remove(); void stop.then(unlisten => unlisten()).catch(console.error); };
+  });
   const page = $derived(selectedPage ?? (timer ? "pomodoro" : session ? "activity" : "calendar"));
   let selected = $state("");
   async function saveDate(value: string | null) {
@@ -30,7 +57,9 @@
 
   onMount(() => {
     const hidden = new MutationObserver(() => {
-      if (document.documentElement.hasAttribute("data-widget-hidden")) {
+      visible = !document.documentElement.hasAttribute("data-widget-hidden");
+      if (!visible) {
+        receiving = false;
         pointerInside = false;
         popup.keepOpen();
       }
@@ -82,10 +111,9 @@
   </button>
   <div class="details">
   <nav aria-label={$t("island.title")}>
-    <button class:current={page === "activity"} aria-pressed={page === "activity"} onclick={() => selectedPage = "activity"}>{$t("island.activity")}</button>
-    <button class:current={page === "calendar"} aria-pressed={page === "calendar"} onclick={() => selectedPage = "calendar"}>{$t("island.calendar")}</button>
-    <button class:current={page === "pomodoro"} aria-pressed={page === "pomodoro"} onclick={() => selectedPage = "pomodoro"}>{$t("island.pomodoro")}</button>
-    <button class:current={page === "performance"} aria-pressed={page === "performance"} onclick={() => selectedPage = "performance"}>{$t("island.performance")}</button>
+    {#each pages as tab}
+      <button class:current={page === tab} aria-pressed={page === tab} onclick={() => selectedPage = tab}>{$t("island." + tab)}</button>
+    {/each}
   </nav>
   {#if page === "activity"}
   <section class="media">
@@ -112,6 +140,10 @@
     }} />
   {:else if page === "performance"}
     <Performance />
+  {:else if page === "clipboard"}
+    {#if visible}<Clipboard {transfer} />{:else}<div class="clipboard-placeholder"></div>{/if}
+  {:else if page === "files"}
+    <FileShelf />
   {:else}
     <Calendar embedded onSelectDate={value => selected = value} />
     <div class="day-progress">
@@ -130,6 +162,7 @@
     </section>
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}
+  {#if receiving}<div class="receiving">{$t("tray.drop")}</div>{/if}
   </div>
 </div>
 <style>
@@ -157,11 +190,13 @@
     color: #fff; background: #000; border-radius: 99px; font: 600 12px/1.2 "Segoe UI", sans-serif;
   }
   .from-bottom .island-cap { order: 1; }
-  .details { display: grid; gap: 12px; padding: 8px 16px 16px; overflow-y: auto; min-height: 0;
+  .details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 16px 16px; overflow-y: auto; min-height: 0;
     transition: opacity var(--open-time) ease-out; }
   :global(html[data-widget-hidden]) .details { opacity: 0; transition-duration: 70ms; }
-  nav { display: flex; flex-wrap: wrap; gap: 3px; justify-self: start; padding: 2px; background: #181818; border-radius: 10px; }
-  nav button { background: transparent; color: #bcbcbc; padding: 4px 14px; }
+  .clipboard-placeholder { height: 210px; }
+  .receiving { position: absolute; inset: 6px; display: grid; place-items: center; background: #10231df5; border: 2px dashed #a7e8cc; color: #a7e8cc; border-radius: 18px; pointer-events: none; }
+  nav { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: #181818; border-radius: 12px; }
+  nav button { flex: 1 0 auto; background: transparent; color: #bcbcbc; padding: 6px 9px; font-size: 12px; }
   nav button.current { background: #353535; color: #fff; }
   .day-progress { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; font-size: 12px; color: var(--mac-secondary); }
   progress { width: 100%; height: 4px; border: 0; accent-color: #b5d9c4; }

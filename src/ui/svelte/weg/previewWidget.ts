@@ -3,7 +3,7 @@ import { Alignment, MacUiWegSide, type UserAppWindow, type WidgetId } from "@mac
 import { settingsState } from "./state/settings.svelte.ts";
 import { captureDockTarget } from "./dockTarget";
 
-export async function triggerPreviewWidget(itemEl: HTMLElement, windows: UserAppWindow[], hovered?: () => boolean) {
+export async function triggerPreviewWidget(itemEl: HTMLElement, windows: UserAppWindow[], hovered?: () => boolean, folder?: { id: string; path: string }) {
   const dockSide = settingsState.position;
 
   const elRect = itemEl.getBoundingClientRect();
@@ -25,31 +25,31 @@ export async function triggerPreviewWidget(itemEl: HTMLElement, windows: UserApp
   switch (dockSide) {
     case MacUiWegSide.Bottom:
       x = Math.round((anchor.left + anchor.right) / 2);
-      y = viewRect.top;
+      y = Math.min(viewRect.top, anchor.top - toPhysical(4));
       alignX = Alignment.Center;
       alignY = Alignment.End;
       break;
     case MacUiWegSide.Top:
       x = Math.round((anchor.left + anchor.right) / 2);
-      y = viewRect.bottom;
+      y = Math.max(viewRect.bottom, anchor.bottom + toPhysical(4));
       alignX = Alignment.Center;
       alignY = Alignment.Start;
       break;
     case MacUiWegSide.Left:
-      x = viewRect.right;
+      x = Math.max(viewRect.right, anchor.right + toPhysical(4));
       y = Math.round((anchor.top + anchor.bottom) / 2);
       alignX = Alignment.Start;
       alignY = Alignment.Center;
       break;
     case MacUiWegSide.Right:
-      x = viewRect.left;
+      x = Math.min(viewRect.left, anchor.left - toPhysical(4));
       y = Math.round((anchor.top + anchor.bottom) / 2);
       alignX = Alignment.End;
       alignY = Alignment.Center;
       break;
   }
 
-  const transitionTarget = await captureDockTarget(itemEl);
+  const transitionTarget = folder ? null : await captureDockTarget(itemEl);
   if (hovered && !hovered()) return;
   await invoke(MacUiCommand.TriggerWidget, {
     payload: {
@@ -58,6 +58,7 @@ export async function triggerPreviewWidget(itemEl: HTMLElement, windows: UserApp
       alignX,
       alignY,
       customArgs: {
+        ...(folder ? { folderPath: folder.path, __macuiPopupToggleSource: "dock-folder:" + folder.id } : {}),
         hwnds: windows.map((w) => w.hwnd),
         position: dockSide,
         hoverAnchor: hovered ? anchor : null,

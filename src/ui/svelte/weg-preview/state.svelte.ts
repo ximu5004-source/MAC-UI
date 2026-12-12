@@ -17,8 +17,10 @@ let position = $state<MacUiWegSide>(MacUiWegSide.Bottom);
 let transitionTarget = $state<Rect | null>(null);
 
 let hoverAnchor = $state<Rect | null>(null);
+let folder = $state<{ path: string } | null>(null);
 
 export function preparePreview({ customArgs }: WidgetTriggerPayload) {
+  folder = typeof customArgs?.folderPath === "string" ? { path: customArgs.folderPath } : null;
   hoverAnchor = readHoverAnchor(customArgs?.hoverAnchor);
   hwnds = (customArgs?.hwnds as number[]) ?? [];
   position = (customArgs?.position as MacUiWegSide) ?? MacUiWegSide.Bottom;
@@ -28,6 +30,7 @@ export function preparePreview({ customArgs }: WidgetTriggerPayload) {
 const currentInteractables = $derived(interactables.value?.filter((w) => hwnds.includes(w.hwnd)) ?? []);
 
 class PreviewState {
+  get folder() { return folder; }
   get hoverAnchor() { return hoverAnchor; }
   get transitionTarget() { return transitionTarget; }
   get currentInteractables() {

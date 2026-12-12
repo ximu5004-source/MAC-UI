@@ -16,6 +16,7 @@
   import { isDockPrimaryClick } from "../../activation.ts";
   import { captureDockTarget } from "../../dockTarget";
   import { registerWindowAnimationTarget } from "../../animationTargets";
+  import { launchMotion } from "../../state/launch.svelte.ts";
 
   interface Props {
     item: AppOrFileWegItem;
@@ -116,7 +117,7 @@
     e.preventDefault();
     e.stopPropagation();
     if (settings?.middleClickAction === WegMiddleClickAction.OpenNewInstance) {
-      launchItem(item, false);
+      launchItem(item, false).catch(console.error);
     } else {
       const win = windows[0];
       if (win) invoke(MacUiCommand.WegCloseApp, { hwnd: win.hwnd });
@@ -145,6 +146,7 @@
     role="menuitem"
     tabindex="0"
     class="weg-item"
+    class:launching={!isOverlay && isApp && launchMotion.has(item.id)}
     aria-busy={activating}
     aria-label={activationError ? $t("weg.activation_failed") : item.displayName}
     data-tooltip={activationError ? $t("weg.activation_failed") : windows.length ? undefined : item.displayName}

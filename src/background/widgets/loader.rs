@@ -182,7 +182,7 @@ impl WidgetPod {
     }
 
     pub fn hwnd(&self) -> Option<isize> {
-        self.window.as_ref()?.0.hwnd().ok().map(|h| h.0 as isize)
+        self.window.as_ref().map(|window| window.hwnd)
     }
 
     pub fn set_status(&mut self, status: WidgetStatus) {
@@ -283,7 +283,7 @@ impl WidgetPod {
                 }
             };
             let destroyed_label = label.clone();
-            window.0.on_window_event(move |event| {
+            window.window.on_window_event(move |event| {
                 if let tauri::WindowEvent::Destroyed = event {
                     let label = destroyed_label.clone();
                     std::thread::spawn(move || {
@@ -309,7 +309,7 @@ impl WidgetPod {
                 }
             });
             if definition.debug {
-                window.0.open_devtools();
+                window.window.open_devtools();
             }
             let mut window = Some(window);
             let ready = WIDGET_MANAGER
@@ -324,7 +324,6 @@ impl WidgetPod {
                                     pod.hwnd().and_then(|hwnd| pod.early_status.take_for(hwnd));
                                 pod.set_status(early.unwrap_or(WidgetStatus::Mounting));
                                 pod.start_liveness_prove();
-                                notify_widget_statuses_change();
                                 return pod.is_ready();
                             }
                             false
@@ -345,9 +344,11 @@ impl WidgetPod {
     fn start_liveness_prove(&mut self) {
         if let Some(window) = &self.window {
             let live = self.live.clone();
-            window.0.listen("internal::liveness-pong", move |_event| {
-                live.notify_one();
-            });
+            window
+                .window
+                .listen("internal::liveness-pong", move |_event| {
+                    live.notify_one();
+                });
         }
 
         let live = self.live.clone();

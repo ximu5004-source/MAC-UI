@@ -27,6 +27,8 @@ Enable or open the Dynamic Island under **Settings → Top bar and notifications
 | Calendar | Browse months, check the day's progress and set a countdown to a date. |
 | Pomodoro | Choose focus, short break or long break, select a duration, then start, pause or resume. A progress ring, rolling seconds and a breathing animation follow the timer. The remaining time stays visible in the collapsed capsule. |
 | Performance | Four cards chart up to 60 seconds of CPU, memory, GPU and network activity. Memory shows used and total capacity. Network separates receive and send rates. GPU shows the busiest engine or indicates when the driver has no reading. The cards form a single column in a narrow panel. |
+| Clipboard | Search local history and select an entry to copy it again. Pin entries to keep them when clearing history, or send files to the file shelf. |
+| File shelf | Drop files on the capsule or panel, or select Add files. Drag items out, copy one or all files, or reveal them in Explorer. The shelf stores paths. Removing an entry keeps the original file. |
 
 | Pomodoro | Performance |
 | --- | --- |
@@ -35,6 +37,8 @@ Enable or open the Dynamic Island under **Settings → Top bar and notifications
 ## Dock, Launchpad and window switching
 
 - **Dock.** Pin apps and files, add separators, or import Windows taskbar pins. Group running windows or show them separately. Hover over previews to select or close a window. Adjust position, size, spacing, glass opacity, middle-click behavior and which items appear per monitor. Auto-hide supports screen-edge activation and configurable delays. Window animations offer native and Genie modes, subject to performance and system animation settings.
+- **Folders.** Drag a directory onto the Dock or right-click and select Map folder. Click to open or close it. Right-click its icon to choose Folder or Stack, a sort order, and a view. Fan uses a transparent background. Grid and List use Liquid Glass. Automatic chooses a view based on the item count and Dock position. Browse subfolders, press Ctrl+F to search, or open the folder in Explorer. Unmapping keeps the directory.
+- **Icon motion.** Apps, Launchpad, folders and Trash magnify as the pointer approaches. An app icon bounces during launch until its window appears. Both effects respect reduced motion.
 - **Launchpad.** Enable it to open the app grid from the Dock or with a standalone press and release of the Windows key. Windows shortcuts such as Win + E and Win + D remain available. Search across applications, switch between All Apps and Favorites, import Start menu entries, drag to reorder, or create folders. An open folder has its own view. Clearing Favorites can be undone.
 - **Windows and virtual desktops.** Alt + Tab cycles forward and Alt + Shift + Tab cycles back. Ctrl + Alt + Tab keeps the switcher open while you choose a window. You can limit it to the current monitor. Win + Tab opens the workspace overview, and the top bar can represent desktops by name, number or dots. Keyboard shortcuts are configurable.
 

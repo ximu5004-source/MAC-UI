@@ -112,6 +112,7 @@ macui_events_declaration! {
 
     // MacUiWeg
     WegAddItem(WegItemData) as "weg::add-item",
+    WegAddFolder(WegItem) as "weg::add-folder",
     WegItemsChanged(WegItems) as "weg::items-changed",
 
     // Trash Bin
@@ -125,6 +126,7 @@ macui_events_declaration! {
 
     // Clipboard
     ClipboardDataChanged(ClipboardData) as "clipboard::data-changed",
+    ClipboardHistoryChanged as "clipboard::history-changed",
 
     // Notifications
     FocusAssistChanged(bool) as "focus-assist::changed",

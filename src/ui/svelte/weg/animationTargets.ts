@@ -40,7 +40,11 @@ class DockAnimationTargets {
     const root = dock.closest<HTMLElement>("#root") ?? dock;
     const resize = new ResizeObserver(this.schedule);
     resize.observe(dock);
-    const mutation = new MutationObserver(this.schedule);
+    // Pointer motion only changes the lens transform. Publish after it settles via transitionend.
+    const mutation = new MutationObserver(records => {
+      if (records.some(record => record.attributeName !== "style" ||
+        !(record.target instanceof Element && record.target.matches(".weg-item-overlay, .weg-separator")))) this.schedule();
+    });
     mutation.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"] });
     const media = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
     media.addEventListener("change", this.schedule);

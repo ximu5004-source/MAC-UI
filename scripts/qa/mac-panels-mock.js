@@ -147,6 +147,14 @@
     notification: null,
   }));
   window.emitFixtureEvent = emit;
+  const dropListeners = new Set();
+  window.dropFixtureFiles = (paths, position = { x: 0, y: 0 }) => {
+    for (const callback of dropListeners) callback({ payload: { type: "drop", paths, position } });
+  };
+  let history = [
+    { id: "note", pinned: false, text: "评审记录", files: [], source: "Notes", timestamp: Date.now() },
+    { id: "document", pinned: false, text: "", files: ["C:\\Fixture\\设计方案.pdf"], timestamp: Date.now() },
+  ];
   window.__MACUI_WIDGET = { id: `@macui/${panel}`, settings: [] };
   window.__MACUI_WIDGET_INSTANCE = {
     id: `@macui/${panel}`,
@@ -159,20 +167,29 @@
     setPosition: noop,
     hide: async () => status("hide", {}),
     onTrigger: () => () => {},
-    window: { onFocusChanged: async () => () => {}, isVisible: async () => true, setResizable: noop },
+    window: {
+      onFocusChanged: async () => () => {}, isVisible: async () => true, setResizable: noop,
+      onDragDropEvent: async cb => { dropListeners.add(cb); return () => dropListeners.delete(cb); },
+    },
     webview: { listen: async () => () => {} },
   };
-  if (panel === "dynamic-island") {
+  if (panel === "dynamic-island" || panel === "weg-preview") {
     const widget = window.__MACUI_WIDGET_INSTANCE;
     let options;
+    const triggers = new Set();
+    widget.onTrigger = cb => { triggers.add(cb); return () => triggers.delete(cb); };
     widget.init = async value => { options = value; };
     window.openIslandFixture = async (payload = {}) => {
+      const anchor = payload.customArgs?.hoverAnchor;
+      window.fixturePointer = anchor ? [anchor.left + 1, anchor.top + 1] : [0, 0];
       window.islandFixtureFocused = options.focusPopupOnShow(payload);
       await options.beforePopupShow(payload);
+      for (const cb of triggers) cb(payload);
       window.islandFixturePlacement = payload;
       delete document.documentElement.dataset.widgetHidden;
     };
-    widget.ready = () => window.openIslandFixture();
+    widget.ready = () => window.openIslandFixture(panel === "weg-preview"
+      ? { customArgs: { folderPath: "C:\\Fixture", position: "Bottom" } } : {});
     widget.hide = async () => {
       document.documentElement.dataset.widgetHidden = "";
       status("hide", {});
@@ -206,11 +223,46 @@
       }
       if (command.startsWith("plugin:path|")) return "C:\\Fixture";
       switch (command) {
+        case "clipboard_list": return structuredClone(history);
+        case "clipboard_pin_entry":
+        case "clipboard_unpin_entry":
+          history.find(item => item.id === args.id).pinned = command === "clipboard_pin_entry";
+          return;
+        case "clipboard_clear_history": history = history.filter(item => item.pinned); return;
+        case "clipboard_copy_files":
+        case "clipboard_set_content":
+        case "open_file": window.lastFixtureFileCommand = { command, args }; return;
+        case "get_user_app_windows": return [];
+        case "get_user_app_windows_previews": return {};
+        case "weg_folder_thumbnail": {
+          (window.fixtureThumbnailCalls ??= []).push(args.path);
+          if (!args.path.endsWith("灵感.png")) return null;
+          const canvas = document.createElement("canvas");
+          canvas.width = 32;
+          canvas.height = 24;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#5ebbbd";
+          ctx.fillRect(0, 0, 32, 24);
+          return canvas.toDataURL("image/webp").split(",")[1];
+        }
+        case "weg_read_folder": {
+          if (args.path.endsWith("\\渲染图")) {
+            return Array.from({ length: 88 }, (_, i) => {
+              const name = "冰晶效果测试长文件名_第" + (i + 1) + "张.png";
+              return { name, directory: false, path: args.path + "\\" + name, modifiedMs: i };
+            });
+          }
+          const files = args.path === "C:\\Fixture" ? ["项目", "设计方案.pdf", "灵感.png"] : ["评审记录.txt"];
+          return files.map((name, i) => ({
+            name, directory: name === "项目", path: args.path + "\\" + name, modifiedMs: i,
+          }));
+        }
         case "set_frosted_regions":
+          window.fixtureFrostRects = args.rects;
           throw new Error("Browser QA has no Windows backdrop composition; CSS preview only");
         case "get_frosted_wallpaper_luminance":
           return (args.rects || []).map(() => params.has("dark-wallpaper") ? .03 : .4);
-        case "get_mouse_position": return [0, 0];
+        case "get_mouse_position": return window.fixturePointer ?? [0, 0];
         case "get_system_cores": return [{ brand: "Fixture CPU", usage: 15 }, { brand: "Fixture CPU", usage: 35 }];
         case "get_system_memory": return { total: 16 * 2 ** 30, free: 6 * 2 ** 30 };
         case "get_system_gpu_usage":

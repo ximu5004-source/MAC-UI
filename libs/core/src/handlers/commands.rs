@@ -255,6 +255,8 @@ macui_commands_declaration! {
     WegToggleWindowState = weg_toggle_window_state(hwnd: isize, was_focused: bool, minimize_target: Option<Rect>),
     WegSetWindowAnimationTargets = weg_set_window_animation_targets(targets: HashMap<isize, Rect>),
     WegPinItem = weg_pin_item(path: PathBuf),
+    WegReadFolder = weg_read_folder(path: PathBuf) -> Vec<DockFolderEntry>,
+    WegFolderThumbnail = weg_folder_thumbnail(path: PathBuf) -> Option<String>,
     WegImportPinnedTaskbarItems = weg_import_pinned_taskbar_items() -> usize,
 
     RequestFocus = request_focus(hwnd: isize),
@@ -330,6 +332,9 @@ macui_commands_declaration! {
 
     // Clipboard
     ClipboardGetData = clipboard_get_data() -> ClipboardData,
+    ClipboardList = clipboard_list() -> Vec<ClipboardPreview>,
+    ClipboardCopyFiles = clipboard_copy_files(paths: Vec<String>),
+    DragFile = drag_file(path: PathBuf),
     ClipboardDeleteEntry = clipboard_delete_entry(id: String),
     ClipboardClearHistory = clipboard_clear_history(),
     ClipboardSetContent = clipboard_set_content(id: String),

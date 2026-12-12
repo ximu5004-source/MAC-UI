@@ -26,6 +26,10 @@ show_desktop:
 start:
   label: 開始選單
 taskbar_menu:
+  add_folder: "對應資料夾…"
+  folder_failed: "無法開啟資料夾"
+  open_folder: "在檔案總管中開啟"
+  unmap_folder: "取消對應"
   add_file: 引導自定義文件
   add_separator: 新增分隔符
   media: 媒體播放器
@@ -44,3 +48,18 @@ window_animation:
   native: Windows 預設
   settings: 動畫設定…
   save_failed: 無法儲存 Dock 動畫設定，請重試。
+
+stack_menu:
+  sort: "排序方式"
+  name: "名稱"
+  kind: "種類"
+  modified: "修改日期"
+  created: "建立日期"
+  display: "顯示為"
+  folder: "檔案夾"
+  stack: "堆疊"
+  view: "檢視內容方式"
+  fan: "扇形"
+  grid: "格狀"
+  list: "列表"
+  auto: "自動"

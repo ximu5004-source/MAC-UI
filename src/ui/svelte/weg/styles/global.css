@@ -94,6 +94,7 @@ body {
     padding: var(--config-padding);
 
     .weg-items {
+      position: relative;
       display: flex;
       align-items: center;
       min-width: 100%;
@@ -199,4 +200,29 @@ body {
   &:has(.weg-item-drag-container.dragging) {
     pointer-events: none;
   }
+}
+
+.taskbar[data-expand] .weg-items-container { overflow: visible; }
+.taskbar.bottom { --dock-origin: center bottom; --dock-hop: 0 -62%; }
+.taskbar.top { --dock-origin: center top; --dock-hop: 0 62%; }
+.taskbar.left { --dock-origin: left center; --dock-hop: 62% 0; }
+.taskbar.right { --dock-origin: right center; --dock-hop: -62% 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .taskbar .weg-items :is(.weg-item-overlay, .weg-separator) {
+    transform-origin: var(--dock-origin);
+    transition: transform 175ms cubic-bezier(.2, .75, .24, 1);
+  }
+  .taskbar:hover .weg-items :is(.weg-item-overlay, .weg-separator) {
+    transition-duration: 120ms;
+  }
+  .taskbar .weg-items .weg-item.launching {
+    animation: dock-launch 820ms linear infinite;
+  }
+}
+
+@keyframes dock-launch {
+  0% { translate: 0 0; animation-timing-function: cubic-bezier(.2,.65,.38,1); }
+  39% { translate: var(--dock-hop); animation-timing-function: cubic-bezier(.6,0,.85,.45); }
+  76%, 100% { translate: 0 0; }
 }

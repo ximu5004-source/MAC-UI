@@ -6,6 +6,7 @@ import { fullSettings } from "./state/settings.svelte.ts";
 import { iconPackManager } from "libs/ui/svelte/components/Icon/index.ts";
 import { prefersDarkColorScheme } from "libs/ui/svelte/runes/DarkMode.svelte.ts";
 import { restoreOrLaunch } from "./activation.ts";
+import { launchMotion } from "./state/launch.svelte.ts";
 
 const identifier = crypto.randomUUID();
 const onAppMenuClick = "weg::app_menu_click";
@@ -32,7 +33,7 @@ Widget.self.webview.listen(onAppMenuClick, ({ payload }) => {
   } else if (key === "open_location") {
     invoke(MacUiCommand.SelectFileOnExplorer, { path: item.path });
   } else if (key === "run_as") {
-    launchItem(item, true);
+    launchItem(item, true).catch(console.error);
   } else if (key === "copy_hwnd") {
     navigator.clipboard.writeText(JSON.stringify(windows.map((w) => w.hwnd.toString(16))));
   } else if (key === "close") {
@@ -144,7 +145,17 @@ export function activateItem(item: AppOrFileWegItem) {
   }), () => launchItem(item, false));
 }
 
-export function launchItem(item: AppOrFileWegItem, elevated: boolean) {
+export async function launchItem(item: AppOrFileWegItem, elevated: boolean) {
+  const cancel = launchMotion.start(item);
+  try {
+    return await runItem(item, elevated);
+  } catch (error) {
+    cancel();
+    throw error;
+  }
+}
+
+function runItem(item: AppOrFileWegItem, elevated: boolean) {
   if (item.relaunch) {
     return invoke(MacUiCommand.Run, {
       program: item.relaunch.command,

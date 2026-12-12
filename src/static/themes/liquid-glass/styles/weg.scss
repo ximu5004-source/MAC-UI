@@ -46,7 +46,6 @@
 }
 
 .weg-item:hover .macui-icon-outer[data-appearance="liquid-glass"] {
-  transform: translateY(-3px) scale(1.055);
   filter: none;
   box-shadow: none;
 }
@@ -61,7 +60,6 @@
 
 .weg-item:hover .macui-icon-outer[data-appearance="app-glass"],
 .weg-item:focus-visible .macui-icon-outer[data-appearance="app-glass"] {
-  transform: translateY(-3px) scale(1.055);
   filter: none;
   box-shadow: none;
 }

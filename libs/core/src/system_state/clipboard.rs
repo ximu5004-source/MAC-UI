@@ -1,5 +1,20 @@
 use serde::{Deserialize, Serialize};
 
+/// Bounded display data. Full clipboard formats stay in the native store.
+#[derive(Debug, Serialize)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ClipboardPreview {
+    pub id: String,
+    pub pinned: bool,
+    pub source: Option<String>,
+    pub timestamp: f64,
+    pub text: String,
+    pub image: bool,
+    pub thumbnail: Option<String>,
+    pub files: Vec<String>,
+}
+
 /// Full clipboard state — emitted as a single payload on every relevant change.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]

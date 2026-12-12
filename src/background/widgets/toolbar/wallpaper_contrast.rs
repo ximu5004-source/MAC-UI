@@ -181,6 +181,7 @@ fn frosted_sampling_allowed(widget_id: &str, count: usize) -> bool {
             widget_id,
             "@macui/quick-settings"
                 | "@macui/context-menu"
+                | "@macui/weg-preview"
                 | "@macui/apps-menu"
                 | "@macui/media-popup"
                 | "@macui/flyouts"
@@ -243,6 +244,7 @@ mod tests {
         for id in [
             "@macui/quick-settings",
             "@macui/context-menu",
+            "@macui/weg-preview",
             "@macui/apps-menu",
             "@macui/media-popup",
             "@macui/flyouts",

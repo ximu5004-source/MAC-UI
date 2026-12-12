@@ -3,7 +3,9 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU32, Ordering},
 };
 
-use macui_core::system_state::{ClipboardData, ClipboardEntry, ClipboardEntryContent};
+use macui_core::system_state::{
+    ClipboardData, ClipboardEntry, ClipboardEntryContent, ClipboardPreview,
+};
 use macui_utils::{Debounce, debounce};
 use windows::{
     ApplicationModel::DataTransfer::{
@@ -191,6 +193,74 @@ impl ClipboardManager {
         }
     }
 
+    pub fn previews(&self) -> Vec<ClipboardPreview> {
+        let pinned = self.pinned_ids.keys();
+        let mut entries = Vec::new();
+        self.entries.for_each(|(id, entry)| {
+            let content = &entry.content;
+            let text = content
+                .text
+                .as_ref()
+                .or(content.web_link.as_ref())
+                .or(content.application_link.as_ref());
+            entries.push(ClipboardPreview {
+                id: id.clone(),
+                pinned: pinned.contains(id),
+                timestamp: entry.timestamp as f64,
+                source: entry.source_app_name.clone(),
+                text: text
+                    .map(|value| value.chars().take(512).collect())
+                    .unwrap_or_default(),
+                image: content.bitmap.is_some(),
+                thumbnail: None,
+                files: content.files.clone().unwrap_or_default(),
+            });
+        });
+        entries.sort_by(|a, b| {
+            b.pinned
+                .cmp(&a.pinned)
+                .then_with(|| b.timestamp.total_cmp(&a.timestamp))
+        });
+        // Avoid shipping the full image history over IPC on every clipboard change.
+        let mut remaining = 2 * 1024 * 1024;
+        for entry in entries.iter_mut().filter(|item| item.image) {
+            entry.thumbnail = self
+                .entries
+                .get(&entry.id, |item| {
+                    let image = item.content.bitmap.as_ref()?;
+                    if image.len() > remaining.min(256 * 1024) {
+                        return None;
+                    }
+                    remaining -= image.len();
+                    Some(image.clone())
+                })
+                .flatten();
+        }
+        entries
+    }
+
+    pub fn copy_files(paths: Vec<String>) -> Result<()> {
+        if paths.is_empty() || paths.iter().any(|p| !std::path::Path::new(p).is_absolute()) {
+            return Err("Expected absolute file paths".into());
+        }
+        sta_call(move || {
+            let package = DataPackage::new()?;
+            package.SetRequestedOperation(DataPackageOperation::Copy)?;
+            Self::set_files(&package, &paths)?;
+            Clipboard::SetContent(&package)?;
+            Ok(Clipboard::Flush()?)
+        })
+    }
+
+    fn set_files(package: &DataPackage, paths: &[String]) -> Result<()> {
+        let mut items = Vec::with_capacity(paths.len());
+        for path in paths {
+            items.push(Some(Self::storage_item_from_path(path)?));
+        }
+        let items = windows_collections::IIterable::<IStorageItem>::from(items);
+        Ok(package.SetStorageItems(&items, false)?)
+    }
+
     /// Deletes the history entry with the given id from our own store.
     pub fn delete_entry(id: &str) -> Result<()> {
         let manager = Self::instance();
@@ -287,13 +357,7 @@ impl ClipboardManager {
             }
 
             if let Some(paths) = &content.files {
-                let mut items = Vec::with_capacity(paths.len());
-                for path in paths {
-                    let item = Self::storage_item_from_path(path)?;
-                    items.push(Some(item));
-                }
-                let items = windows_collections::IIterable::<IStorageItem>::from(items);
-                package.SetStorageItems(&items, false)?;
+                Self::set_files(&package, paths)?;
                 set_something = true;
             }
 

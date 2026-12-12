@@ -86,6 +86,16 @@ subscribe(MacUiEvent.WegAddItem, (e) => {
   _dockState = { ..._dockState, items };
 });
 
+subscribe(MacUiEvent.WegAddFolder, ({ payload }) => {
+  if (payload.type !== "Folder") return;
+  const key = (path: string) => path.replaceAll("/", "\\").replace(/\\+$/, "").toLowerCase();
+  const items = [..._dockState.items];
+  if (items.some(item => item.type === "Folder" && key(item.path) === key(payload.path))) return;
+  const index = items.findIndex(item => item.id === HARDCODED_SEPARATOR_RIGHT.id);
+  items.splice(index + 1, 0, payload);
+  dockState.items = items;
+});
+
 subscribe(MacUiEvent.PluginEnabled, (e) => {
   dockStateActions.addPlugin(e.payload);
 });

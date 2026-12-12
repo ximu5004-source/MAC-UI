@@ -49,6 +49,7 @@ fn supports_frosted_widget(widget_id: &str) -> bool {
             | "@macui/context-menu"
             | "@macui/apps-menu"
             | "@macui/weg"
+            | "@macui/weg-preview"
             | "@macui/quick-settings"
             | "@macui/media-popup"
             | "@macui/flyouts"
@@ -355,6 +356,7 @@ mod tests {
             "@macui/context-menu",
             "@macui/apps-menu",
             "@macui/weg",
+            "@macui/weg-preview",
             "@macui/quick-settings",
             "@macui/media-popup",
             "@macui/flyouts",

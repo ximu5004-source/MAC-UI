@@ -64,6 +64,9 @@ function setTooltipParentElement(element: HTMLElement) {
   }
   lastShownOn = element;
   lastShownOn.addEventListener("pointerleave", hideTooltip, { once: true });
+  if (element.hasAttribute("data-dismiss-tooltip-on-click")) {
+    element.addEventListener("click", hideTooltip, { once: true, capture: true });
+  }
   // `value` changes on inputs (e.g. dragging a range slider) only touch the IDL
   // property, never the `value` attribute, so a MutationObserver can't see them.
   lastShownOn.addEventListener("input", handleTooltipInput);
@@ -82,6 +85,7 @@ function setTooltipParentElement(element: HTMLElement) {
 
 function clearTooltipParentElement() {
   lastShownOn?.removeEventListener("pointerleave", hideTooltip);
+  lastShownOn?.removeEventListener("click", hideTooltip, true);
   lastShownOn?.removeEventListener("input", handleTooltipInput);
   lastShownOn = null;
   tooltipObserver?.disconnect();

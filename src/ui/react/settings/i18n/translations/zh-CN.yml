@@ -10,7 +10,7 @@ settings_detail:
   padding_hint: "栏体内部保留的空白"
   import_hint: "将 Windows 任务栏中的固定应用添加到 Dock。"
   features:
-    dynamic-island: 在顶栏查看正在播放的音乐和专注倒计时。
+    dynamic-island: 在顶栏控制媒体、查看日历与系统性能，使用番茄钟、剪贴板和文件中转站。
     desktop-shell: "整理桌面文件，让常用内容各就其位。"
     weg: "常用应用和打开的窗口，随时触手可及。"
     apps-menu: "集中启动应用，安排你的常用软件。"

@@ -10,8 +10,9 @@ import "../calendar-popup/calendar.css";
 import "moment/min/locales";
 
 const root = document.getElementById("root")!;
-await Settings.onChange(settings => { void locale.set(settings.language); });
-await locale.set((await Settings.getAsync()).language);
+const setLanguage = (lang: string) => locale.set(["zh-CN"].includes(lang) ? lang : "en");
+await Settings.onChange(settings => { void setLanguage(settings.language); });
+await setLanguage((await Settings.getAsync()).language);
 document.documentElement.dataset.widgetHidden = "";
 await Widget.self.init({
   autoSizeByContent: root,
