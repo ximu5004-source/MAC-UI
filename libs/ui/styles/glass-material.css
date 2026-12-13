@@ -12,7 +12,7 @@
   pointer-events: none;
 }
 .mac-dock-material[data-mac-material="dock"] > .bg-layers > .bg-layer-1 {
-  background: rgb(255 255 255 / var(--mac-dock-alpha, .1));
+  background: light-dark(rgb(255 255 255 / var(--mac-dock-alpha, .1)), rgb(23 26 32 / var(--mac-dock-alpha, .1)));
   backdrop-filter: var(--mac-glass-blur);
   border: 0;
   box-shadow: none;

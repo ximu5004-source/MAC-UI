@@ -66,23 +66,50 @@
       revision++;
       void triggerPreviewWidget(event.currentTarget, [], undefined, item).catch(() => failed = true);
     }}>
-    {#if stack.length}
-      <span class="weg-item-icon stack">
-        {#each stack as entry, i (entry.path)}
-          <span style:--level={i}><DockFileIcon {entry} /></span>
+    <span class="weg-item-icon folder-tile" class:stack={stack.length > 0}>
+      {#if stack.length}
+        {#each stack as entry (entry.path)}
+          <span><DockFileIcon {entry} /></span>
         {/each}
-      </span>
-    {:else}
-      <PathIcon path={item.path} folder class="weg-item-icon" />
-    {/if}
+      {:else}
+        <span><PathIcon path={item.path} folder /></span>
+      {/if}
+    </span>
   </button>
 </div>
 <style>
   button { border: none; cursor: pointer; }
-  .stack { position: relative; pointer-events: none; }
-  .stack > span {
-    position: absolute; inset: 10% 5% 0;
-    z-index: calc(3 - var(--level)); filter: drop-shadow(0 1px 1px #0005);
-    transform: translateY(calc(-9% * var(--level))) scale(calc(1 - .07 * var(--level)));
+  .folder-tile {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    pointer-events: none;
+  }
+  .folder-tile::before {
+    content: "";
+    position: absolute;
+    inset: 2.35%;
+    border-radius: 23%;
+    background: linear-gradient(#f9fcff, #dce8f5);
+    box-shadow: inset 0 1px 1px #fffc, 0 1px 2px #0c284629;
+  }
+  .folder-tile > span {
+    position: absolute;
+    inset: 23% 13% 3%;
+    z-index: 3;
+    filter: drop-shadow(0 -1px .5px #ffffffa8) drop-shadow(0 1px 1px #0b396064);
+  }
+  .folder-tile > span:only-child { inset: 9%; filter: drop-shadow(0 1px 1px #1268b333); }
+  .stack > span:nth-child(2) {
+    inset: 12% 24% 20% 8%;
+    z-index: 2;
+    transform: rotate(-12deg);
+    filter: brightness(.87) drop-shadow(0 -1px .5px #fffb) drop-shadow(0 1px 1px #16548680);
+  }
+  .stack > span:nth-child(3) {
+    inset: 4% 8% 32% 28%;
+    z-index: 1;
+    transform: rotate(9deg);
+    filter: brightness(.74) drop-shadow(0 1px 1px #19456870);
   }
 </style>

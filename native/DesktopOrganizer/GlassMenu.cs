@@ -25,6 +25,7 @@ namespace MacUI.Desktop.Native
   </Style>
   <Style TargetType='{x:Type Separator}'><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type Separator}'><Border Height='1' Margin='12,5' Background='#35FFFFFF'/></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType='{x:Type MenuItem}'>
+    <Setter Property='Foreground' Value='{DynamicResource MenuInk}'/>
     <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Background' Value='Transparent'/><Setter Property='MinWidth' Value='220'/>
     <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type MenuItem}'>
       <Grid>
@@ -42,8 +43,8 @@ namespace MacUI.Desktop.Native
         </Popup>
       </Grid>
       <ControlTemplate.Triggers>
-        <Trigger Property='IsHighlighted' Value='True'><Setter TargetName='Row' Property='Background' Value='#50FFFFFF'/></Trigger>
-        <Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter TargetName='Row' Property='Background' Value='#50FFFFFF'/></Trigger>
+        <Trigger Property='IsHighlighted' Value='True'><Setter TargetName='Row' Property='Background' Value='{DynamicResource MenuHover}'/></Trigger>
+        <Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter TargetName='Row' Property='Background' Value='{DynamicResource MenuHover}'/></Trigger>
         <Trigger Property='IsChecked' Value='True'><Setter TargetName='Check' Property='Visibility' Value='Visible'/></Trigger>
         <Trigger Property='HasItems' Value='True'><Setter TargetName='Arrow' Property='Visibility' Value='Visible'/></Trigger>
         <Trigger Property='IsEnabled' Value='False'><Setter TargetName='Row' Property='Opacity' Value='0.4'/></Trigger>
@@ -55,6 +56,8 @@ namespace MacUI.Desktop.Native
         {
             this.session = session;
             Resources.MergedDictionaries.Add(MenuResources);
+            Resources["MenuInk"] = Glass.Ink;
+            Resources["MenuHover"] = Glass.ButtonFill;
             Style = (Style)MenuResources[typeof(ContextMenu)];
             Foreground = Glass.Ink; FontSize = 13; Background = GlassControls.Fill(session.Contrast, session.Model.GlassTransparency);
             Opened += delegate { Attach((Border)Template.FindName("MenuSurface", this)); };
@@ -68,9 +71,11 @@ namespace MacUI.Desktop.Native
         }
         private void Attach(Border border)
         {
-            if (surfaces.ContainsKey(border)) return;
+            if (border == null || surfaces.ContainsKey(border)) return;
             border.Background = GlassControls.Fill(session.Contrast, session.Model.GlassTransparency);
-            var source = (HwndSource)PresentationSource.FromVisual(border);
+            if (session.Model.GlassBlur == 0) return;
+            var source = PresentationSource.FromVisual(border) as HwndSource;
+            if (source == null || source.IsDisposed) return;
             var glass = new NativeGlass(border, source); glass.SetBlur(session.Model.GlassBlur); surfaces.Add(border, glass);
             border.Unloaded += Release;
         }

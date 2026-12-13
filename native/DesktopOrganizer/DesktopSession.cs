@@ -35,27 +35,60 @@ namespace MacUI.Desktop.Native
         internal event Action<string, object> Send;
         private readonly Dispatcher dispatcher;
         private readonly List<DesktopWindow> windows = new List<DesktopWindow>();
-        private readonly List<FileSystemWatcher> watchers = new List<FileSystemWatcher>();
-        private readonly DispatcherTimer refreshTimer, guardTimer, displayTimer;
+        private readonly Dictionary<string, FileSystemWatcher> watchers = new Dictionary<string, FileSystemWatcher>(StringComparer.OrdinalIgnoreCase);
+        private readonly DispatcherTimer refreshTimer, guardTimer, displayTimer, retryTimer;
         private readonly DesktopRecovery recovery;
         private List<DesktopMonitor> monitors;
         private bool refreshRunning, refreshAgain, renderPending, operationRunning, stopRequested;
         private string anchor;
+        private string pendingFocus;
+        private DesktopWindow renameOwner;
+        private string[] catalogFolders;
+        private string appearance = "light";
         internal DesktopSession(DesktopModel model, ShellCatalog catalog, bool preview)
         {
             Model = model; Catalog = catalog; Preview = preview; dispatcher = Dispatcher.CurrentDispatcher;
             refreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background, delegate { refreshTimer.Stop(); Refresh(); }, dispatcher); refreshTimer.Stop();
+            retryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            retryTimer.Tick += delegate { retryTimer.Stop(); Refresh(); };
             displayTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, delegate { displayTimer.Stop(); UpdateDisplays(); }, dispatcher); displayTimer.Stop();
             guardTimer = new DispatcherTimer(TimeSpan.FromSeconds(1.5), DispatcherPriority.Background, delegate { if (!Stopping) { if (recovery != null) recovery.HideExplorerIcons(); Restack(); } }, dispatcher); guardTimer.Stop();
             if (!preview) recovery = new DesktopRecovery(model.Store.DirectoryPath);
             Model.Changed += ModelChanged;
             SystemEvents.DisplaySettingsChanged += DisplaysChanged;
+            SystemEvents.UserPreferenceChanged += PreferenceChanged;
+        }
+        internal void SetAppearance(string mode)
+        {
+            appearance = mode;
+            bool dark = mode == "dark";
+            if (mode == "auto")
+            {
+                try
+                {
+                    using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                        dark = key != null && Equals(key.GetValue("AppsUseLightTheme"), 0);
+                }
+                catch (Exception error)
+                {
+                    if (!ShellCatalog.IsReadFailure(error)) throw;
+                    Log("appearance", error);
+                    dark = Glass.Dark;
+                }
+            }
+            Glass.SetDark(dark);
+        }
+        private void PreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            dispatcher.BeginInvoke(new Action(delegate { if (!Stopping && appearance == "auto") SetAppearance(appearance); }));
         }
         internal async Task Start()
         {
             monitors = DesktopMonitor.Read();
             foreach (var monitor in monitors) DesktopLayout.ReserveToolbar(monitor, Toolbar);
-            Model.Catalog = await Catalog.Read(Model.MappedFolders);
+            catalogFolders = Model.MappedFolders;
+            Model.Catalog = await Catalog.Read(catalogFolders);
+            if (Stopping) return;
             if (recovery != null) recovery.Acquire();
             Render(); WatchFolders(); guardTimer.Start();
             if (Send != null) Send("ready", new { pid = System.Diagnostics.Process.GetCurrentProcess().Id, windows = windows.Select(w => w.Handle.ToInt64()).ToArray(), controls = Model.Controls() });
@@ -63,6 +96,7 @@ namespace MacUI.Desktop.Native
         private void ModelChanged()
         {
             if (Stopping) return;
+            if (catalogFolders != null && !catalogFolders.SequenceEqual(Model.MappedFolders)) ScheduleRefresh();
             if (Dragging != null || MovingBox != null) renderPending = true; else Render();
             if (Send != null) Send("changed", Model.Controls());
         }
@@ -96,12 +130,17 @@ namespace MacUI.Desktop.Native
             {
                 string device = Json.Text(Json.Map(Model.Organization, "monitors"), group.Id);
                 var monitor = monitors.FirstOrDefault(m => m.Id == device) ?? monitors[0];
-                var window = windows.FirstOrDefault(w => !w.Loose && w.Group.Id == group.Id);
-                if (window == null) { window = new DesktopWindow(this, monitor, group, false); windows.Add(window); window.Show(); }
-                window.Monitor = monitor;
                 var size = Model.Size(group.Id, monitor, new Size(290, 330));
                 size.Width = Math.Min(monitor.Width, size.Width); size.Height = Math.Min(monitor.Height, size.Height);
                 if (Json.Array(Model.Data, "collapsed").Contains(group.Id)) size.Height = 48;
+                var window = windows.FirstOrDefault(w => !w.Loose && w.Group.Id == group.Id);
+                if (window == null)
+                {
+                    window = new DesktopWindow(this, monitor, group, false) { Width = size.Width, Height = size.Height };
+                    windows.Add(window);
+                    window.Show();
+                }
+                window.Monitor = monitor;
                 int rows = Math.Max(1, (int)((monitor.Height - 65) / 344));
                 var location = Model.Position(group.Id, monitor, new Point(monitor.Width - 306 - (index / rows) * 304, 64 + (index % rows) * 344));
                 location = DesktopLayout.ClampBox(location, size, monitor);
@@ -139,35 +178,82 @@ namespace MacUI.Desktop.Native
         }
         private void WatchFolders()
         {
-            foreach (var watcher in watchers) watcher.Dispose(); watchers.Clear();
-            foreach (var directory in new[] { Catalog.DesktopPath, Catalog.PublicPath }.Concat(Model.MappedFolders).Where(p => p != null).Distinct(StringComparer.OrdinalIgnoreCase))
+            var directories = new HashSet<string>(new[] { Catalog.DesktopPath, Catalog.PublicPath }.Concat(Model.MappedFolders)
+                .Where(p => !String.IsNullOrEmpty(p)), StringComparer.OrdinalIgnoreCase);
+            foreach (var warning in Model.Catalog.Warnings) Log("catalog", warning);
+            bool retry = Model.Catalog.Errors.Count != 0 || Model.Catalog.Warnings.Count != 0;
+            foreach (var path in watchers.Keys.Where(p => !directories.Contains(p) || Model.Catalog.Errors.ContainsKey(p)).ToArray())
+            { watchers[path].Dispose(); watchers.Remove(path); }
+            foreach (var directory in directories)
             {
-                if (!Directory.Exists(directory)) continue;
-                var watcher = new FileSystemWatcher(directory) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size };
-                FileSystemEventHandler changed = delegate { ScheduleRefresh(); };
-                watcher.Changed += changed; watcher.Created += changed; watcher.Deleted += changed; watcher.Renamed += delegate { ScheduleRefresh(); };
-                watcher.Error += delegate(object sender, ErrorEventArgs e) { dispatcher.BeginInvoke(new Action(delegate { Error(e.GetException()); ScheduleRefresh(); })); };
-                watcher.EnableRaisingEvents = true; watchers.Add(watcher);
+                if (watchers.ContainsKey(directory) || Model.Catalog.Errors.ContainsKey(directory)) continue;
+                FileSystemWatcher watcher = null;
+                try
+                {
+                    watcher = new FileSystemWatcher(directory);
+                    watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.Attributes;
+                    FileSystemEventHandler changed = delegate { ScheduleRefresh(); };
+                    watcher.Changed += changed; watcher.Created += changed; watcher.Deleted += changed; watcher.Renamed += delegate { ScheduleRefresh(); };
+                    watcher.Error += delegate(object sender, ErrorEventArgs e) {
+                        dispatcher.BeginInvoke(new Action(delegate {
+                            FileSystemWatcher active;
+                            if (Stopping || !watchers.TryGetValue(directory, out active) || active != sender) return;
+                            watchers.Remove(directory); active.Dispose();
+                            Log("watch", e.GetException()); ScheduleRefresh();
+                        }));
+                    };
+                    watcher.EnableRaisingEvents = true; watchers.Add(directory, watcher);
+                }
+                catch (Exception error)
+                {
+                    if (watcher != null) watcher.Dispose();
+                    if (!ShellCatalog.IsReadFailure(error)) throw;
+                    Log("watch", error); retry = true;
+                }
             }
+            retryTimer.IsEnabled = retry;
         }
         private void ScheduleRefresh()
         { dispatcher.BeginInvoke(new Action(delegate { if (Stopping) return; refreshTimer.Stop(); refreshTimer.Start(); })); }
         internal async void Refresh()
         {
             if (Stopping) return;
-            if (refreshRunning || Dragging != null) { refreshAgain = true; return; }
+            if (operationRunning || refreshRunning || Dragging != null) { refreshAgain = true; return; }
             refreshRunning = true;
-            try { Model.ReplaceCatalog(await Catalog.Read(Model.MappedFolders)); WatchFolders(); }
-            catch (Exception error) { Error(error); }
-            finally { refreshRunning = false; if (refreshAgain && Dragging == null) { refreshAgain = false; ScheduleRefresh(); } }
+            try
+            {
+                var folders = Model.MappedFolders;
+                var snapshot = await Catalog.Read(folders);
+                if (Stopping) return;
+                if (operationRunning || !folders.SequenceEqual(Model.MappedFolders)) { refreshAgain = true; return; }
+                Selected.IntersectWith(snapshot.Desktop.Concat(snapshot.Folders.Values.SelectMany(items => items)).Select(item => item.Key));
+                catalogFolders = folders;
+                Model.ReplaceCatalog(snapshot); WatchFolders();
+                if (renameOwner != null && renameOwner.IsActive && Selected.Contains(pendingFocus))
+                {
+                    var tile = renameOwner.Tiles.FirstOrDefault(item => item.Entry.Key == pendingFocus);
+                    if (tile != null && (Keyboard.FocusedElement == null || Keyboard.FocusedElement == renameOwner))
+                    { tile.Focus(); tile.BringIntoView(); }
+                }
+                pendingFocus = null; renameOwner = null;
+            }
+            catch (Exception error)
+            {
+                if (!ShellCatalog.IsReadFailure(error)) throw;
+                if (!Stopping) { Log("refresh", error); retryTimer.Start(); }
+            }
+            finally { refreshRunning = false; if (refreshAgain && !operationRunning && Dragging == null) { refreshAgain = false; ScheduleRefresh(); } }
         }
         internal async void LoadIcon(IconTile tile)
         {
             var entry = tile.Entry;
             int revision = tile.IconRevision;
             try { var image = await Catalog.Icon(entry, (int)Math.Ceiling(Model.IconSize * monitors.Max(m => m.Scale))); if (!Stopping && tile.IconRevision == revision) tile.SetIcon(image); }
-            catch (COMException error) { Log("icon", error); }
-            catch (FileNotFoundException error) { Log("icon", error); }
+            catch (Exception error)
+            {
+                if (!ShellCatalog.IsReadFailure(error) && !(error is InvalidOperationException)) throw;
+                if (!Stopping && tile.IconRevision == revision) { tile.UseFallback(); Log("icon", error); }
+            }
         }
         internal void Select(DesktopWindow window, IconTile tile, bool control, bool shift)
         {
@@ -206,7 +292,7 @@ namespace MacUI.Desktop.Native
         { return Model.Catalog.Desktop.Concat(Model.Catalog.Folders.Values.SelectMany(items => items)).Where(e => Selected.Contains(e.Key)).GroupBy(e => e.Key).Select(g => g.First()).ToArray(); }
         internal void StartDrag(DesktopWindow window, DesktopEntry entry, Point offset)
         {
-            if (operationRunning || Dragging != null) return;
+            if (operationRunning || Dragging != null || !window.Tiles.Any(tile => tile.Entry.Key == entry.Key)) return;
             if (!Selected.Contains(entry.Key)) { Selected.Clear(); Selected.Add(entry.Key); }
             var entries = Selection(); if (entries.Length == 0) return;
             Dragging = new NativeDrag { Entries = entries, Scope = window.Group.Id, Offset = offset };
@@ -219,7 +305,8 @@ namespace MacUI.Desktop.Native
             catch (COMException error) { Error(error); }
             finally
             {
-                Dragging = null; Mouse.Capture(null);
+                Dragging = null;
+                if (window.IsMouseCaptured) window.ReleaseMouseCapture();
                 if (stopRequested) RequestStop();
                 else
                 {
@@ -327,9 +414,22 @@ namespace MacUI.Desktop.Native
         {
             var entries = Selection(); if (operationRunning || entries.Length != 1 || entries[0].IsNamespace) return;
             string name = Dialogs.Text(window, Model.T("rename_label"), entries[0].Name, Model.Text); if (name == null || name == entries[0].Name) return;
-            if ((entries[0].Extension == "lnk" || entries[0].Extension == "url") && !name.EndsWith("." + entries[0].Extension, StringComparison.OrdinalIgnoreCase)) name += "." + entries[0].Extension;
+            if (entries[0].IsShortcut && !name.EndsWith("." + entries[0].Extension, StringComparison.OrdinalIgnoreCase)) name += "." + entries[0].Extension;
             operationRunning = true;
-            try { var result = await Files.Change(window.Handle, new[] { entries[0].Path }, "rename", name); foreach (var path in result.Paths) Model.RenamePath(path.Key, path.Value); Model.Save(); result.ThrowIfFailed(); }
+            try
+            {
+                var result = await Files.Change(window.Handle, new[] { entries[0].Path }, "rename", name);
+                foreach (var path in result.Paths)
+                {
+                    Model.RenamePath(path.Key, path.Value);
+                    if (Selected.Remove(Json.Key(path.Key)))
+                    {
+                        pendingFocus = anchor = Json.Key(path.Value); Selected.Add(pendingFocus);
+                        renameOwner = window;
+                    }
+                }
+                Model.Store.Save(); result.ThrowIfFailed();
+            }
             catch (Exception error) { Error(error); }
             finally { OperationFinished(); }
         }
@@ -354,12 +454,23 @@ namespace MacUI.Desktop.Native
             Model.Data["arrangeMode"] = "category"; Model.Organization["strategy"] = "deskgo"; Model.Organization["dismissedCategories"] = new string[0];
             Model.Save();
         }
+        internal static bool Cancelled(Exception error)
+        {
+            var native = error as System.ComponentModel.Win32Exception;
+            return (native != null && native.NativeErrorCode == 1223) || error.HResult == unchecked((int)0x800704C7) ||
+                error.HResult == unchecked((int)0x80270000) || error is OperationCanceledException;
+        }
         internal void Error(Exception error)
-        { Log("operation", error); if (!Stopping) MessageBox.Show(error.Message, Model.T("operation_failed"), MessageBoxButton.OK, MessageBoxImage.Error); }
+        {
+            if (Stopping || Cancelled(error)) return;
+            Log("operation", error);
+            var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w.IsVisible);
+            if (owner != null) MessageBox.Show(owner, error.Message, Model.T("operation_failed"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
         private void Log(string action, Exception error)
         { if (Send != null) Send("error", new { action = action, operation = error.Data["nativeOperation"], hresult = "0x" + error.HResult.ToString("X8"), system = Environment.OSVersion.VersionString, error = error.ToString() }); }
         private void OperationFinished()
-        { operationRunning = false; if (stopRequested) RequestStop(); else Refresh(); }
+        { operationRunning = false; refreshAgain = false; if (stopRequested) RequestStop(); else Refresh(); }
         internal void RequestStop()
         {
             if (Stopping) return;
@@ -370,8 +481,9 @@ namespace MacUI.Desktop.Native
         }
         public void Dispose()
         {
-            Stopping = true; SystemEvents.DisplaySettingsChanged -= DisplaysChanged; Model.Changed -= ModelChanged;
-            guardTimer.Stop(); refreshTimer.Stop(); displayTimer.Stop(); foreach (var watcher in watchers) watcher.Dispose();
+            Stopping = true; SystemEvents.DisplaySettingsChanged -= DisplaysChanged; SystemEvents.UserPreferenceChanged -= PreferenceChanged;
+            Model.Changed -= ModelChanged;
+            guardTimer.Stop(); refreshTimer.Stop(); displayTimer.Stop(); retryTimer.Stop(); foreach (var watcher in watchers.Values) watcher.Dispose();
             foreach (var window in windows.ToArray()) window.Close(); windows.Clear();
             if (recovery != null) recovery.Dispose(); Catalog.Dispose(); Files.Dispose();
         }

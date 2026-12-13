@@ -72,7 +72,7 @@
 
 {#if previewState.folder}
   {#key previewState.folder}
-    <FolderPanel root={previewState.folder.path} side={previewState.position} />
+    <FolderPanel root={previewState.folder.path} options={previewState.folder.options} side={previewState.position} />
   {/key}
 {:else}
 <div class="weg-item-preview-container macui-std-popover" role="group"

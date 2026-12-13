@@ -1,14 +1,13 @@
 .group {
   container-type: inline-size;
   min-width: 0;
-  padding: 16px;
-  border-radius: 26px;
+  padding: 18px 20px;
+  border-radius: var(--config-border-radius);
+  border: 1px solid var(--mac-stroke);
   background: var(--mac-surface);
   box-shadow: var(--mac-shadow);
 }
-.group:not(:last-child) {
-  margin-bottom: 16px;
-}
+.group:not(:last-child) { margin-bottom: 14px; }
 .heading {
   display: flex;
   align-items: center;
@@ -41,7 +40,7 @@
 .content {
   display: grid;
   min-width: 0;
-  gap: 8px;
+  gap: 0;
 }
 .content:has(> .setting) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -56,9 +55,14 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--mac-search);
+  padding: 12px 1px;
+  border-bottom: 1px solid var(--mac-divider);
+}
+.setting:first-child { padding-top: 4px; }
+.setting:last-child { padding-bottom: 4px; border-bottom: 0; }
+.setting:only-child { padding-block: 3px; }
+.setting:has(> .action:empty) {
+  display: block;
 }
 .setting:not(:has(> .info)) {
   flex-direction: row;
@@ -119,6 +123,24 @@
   max-width: 100%;
   gap: 4px;
 }
+.setting.wide:has(.action > :global(.ant-space-compact)) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+.wide .action > :global(.ant-space-compact) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(70px, 100%), 1fr));
+  width: 100%;
+}
+.wide .action > :global(.ant-space-compact) > button {
+  padding-inline: 4px;
+  gap: 4px;
+  border-radius: 11px !important;
+  margin: 0;
+  font-size: 13px;
+}
 .action :global(.ant-space-compact-item) {
   border-radius: 12px !important;
 }
@@ -167,22 +189,21 @@
   .group {
     padding: 14px;
   }
-  .setting {
-    padding: 12px;
-  }
+  .setting { padding-inline: 0; }
 }
-@container (min-width: 380px) {
+@container (min-width: 320px) {
   .content:has(> .setting) {
     grid-template-columns: minmax(0, 1fr);
   }
   .setting:has(> .info) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(110px, 46%);
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 49%);
     align-items: center;
   }
   .setting:has(> .info) > .action {
     justify-content: flex-end;
   }
+  .setting:has(> .action:empty) { display: block; }
   .setting:has(> .action > :global(.ant-switch)) {
     grid-template-columns: minmax(0, 1fr) auto;
   }

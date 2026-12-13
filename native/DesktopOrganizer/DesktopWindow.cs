@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
 namespace MacUI.Desktop.Native
@@ -40,11 +41,65 @@ namespace MacUI.Desktop.Native
     internal static class Glass
     {
         internal static SolidColorBrush Brush(byte a, byte r, byte g, byte b) { var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b)); brush.Freeze(); return brush; }
-        internal static readonly Brush Ink = Brush(255, 26, 41, 60), Accent = Brush(255, 22, 92, 214);
+        private sealed class Appearance : System.ComponentModel.INotifyPropertyChanged
+        {
+            private bool dark;
+            public bool Dark
+            {
+                get { return dark; }
+                set
+                {
+                    if (value == dark) return;
+                    dark = value;
+                    if (PropertyChanged != null) PropertyChanged(this, new System.ComponentModel.PropertyChangedEventArgs("Dark"));
+                }
+            }
+            public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+        }
+        private sealed class ThemeColor : System.Windows.Data.IValueConverter
+        {
+            internal Color Light, Dark;
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            { return (bool)value ? Dark : Light; }
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            { throw new NotSupportedException(); }
+        }
+        private static readonly Appearance appearance = new Appearance();
+        internal static bool Dark { get { return appearance.Dark; } }
+        internal static void SetDark(bool value) { appearance.Dark = value; }
+        private static void BindColor(DependencyObject target, DependencyProperty property, Color light, Color dark)
+        {
+            // A bound color stays live when WPF seals a menu style or resource dictionary.
+            System.Windows.Data.BindingOperations.SetBinding(target, property, new System.Windows.Data.Binding("Dark") {
+                Source = appearance, Mode = System.Windows.Data.BindingMode.OneWay, Converter = new ThemeColor { Light = light, Dark = dark }
+            });
+        }
+        internal static SolidColorBrush Tint(Color light, Color dark)
+        {
+            var brush = new SolidColorBrush();
+            BindColor(brush, SolidColorBrush.ColorProperty, light, dark);
+            return brush;
+        }
+        internal static readonly SolidColorBrush Ink = Tint(Color.FromRgb(26, 41, 60), Color.FromRgb(245, 246, 250));
+        internal static readonly SolidColorBrush Accent = Tint(Color.FromRgb(22, 92, 214), Color.FromRgb(134, 196, 255));
+        internal static readonly SolidColorBrush Input = Tint(Color.FromArgb(210, 255, 255, 255), Color.FromArgb(78, 0, 0, 0));
+        internal static readonly SolidColorBrush ButtonFill = Tint(Color.FromArgb(90, 255, 255, 255), Color.FromArgb(28, 255, 255, 255));
+        internal static readonly SolidColorBrush IconPlate = Tint(Colors.Transparent, Color.FromRgb(225, 231, 242));
+        internal static readonly Color DarkCard = Color.FromArgb(148, 0, 0, 0);
+        internal static readonly SolidColorBrush Clock = Tint(Color.FromArgb(242, 237, 244, 248), DarkCard);
+        internal static readonly SolidColorBrush Tasks = Tint(Color.FromArgb(239, 241, 246, 252), DarkCard);
+        internal static readonly SolidColorBrush Calendar = Tint(Color.FromArgb(241, 249, 245, 241), DarkCard);
+        internal static readonly LinearGradientBrush Sky = WeatherGradient();
+        private static LinearGradientBrush WeatherGradient()
+        {
+            var sky = new LinearGradientBrush(Color.FromArgb(239, 68, 114, 151), Color.FromArgb(249, 28, 57, 88), 72);
+            foreach (var stop in sky.GradientStops) BindColor(stop, GradientStop.ColorProperty, stop.Color, DarkCard);
+            return sky;
+        }
         internal static Button Button(string text, Action action, bool compact = false)
         {
             var button = new Button { Content = text, Padding = compact ? new Thickness(8, 3, 8, 3) : new Thickness(14, 7, 14, 7),
-                Margin = new Thickness(3), Background = Brush(90, 255, 255, 255), Foreground = Ink, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+                Margin = new Thickness(3), Background = ButtonFill, Foreground = Ink, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
             button.FocusVisualStyle = GlassControls.ButtonFocus(compact);
             if (compact) { button.Width = button.Height = 30; button.Padding = new Thickness(0); button.VerticalAlignment = VerticalAlignment.Center; }
             var template = new ControlTemplate(typeof(Button));
@@ -82,6 +137,8 @@ namespace MacUI.Desktop.Native
         internal DesktopEntry Entry;
         internal int IconRevision = 1;
         private readonly Image image;
+        private readonly Border iconFrame;
+        private bool fallback;
         private readonly TextBlock label;
         protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() { return new IconTilePeer(this); }
         private sealed class IconTilePeer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer
@@ -99,17 +156,51 @@ namespace MacUI.Desktop.Native
             AutomationProperties.SetAutomationId(this, "file:" + entry.Path);
             var panel = new StackPanel();
             image = new Image { Width = size, Height = size, Stretch = Stretch.Uniform, IsHitTestVisible = false };
-            panel.Children.Add(image);
+            iconFrame = new Border { Child = image, CornerRadius = new CornerRadius(size * 0.22), HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
+            panel.Children.Add(iconFrame);
             label = Glass.Label(entry.Name, 12); label.TextAlignment = TextAlignment.Center; label.Height = 34; label.TextTrimming = TextTrimming.CharacterEllipsis;
             label.Margin = new Thickness(0, 6, 0, 0); label.IsHitTestVisible = false;
             if (loose) { label.Foreground = Brushes.White; label.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Opacity = 0.9 }; }
             panel.Children.Add(label); Child = panel; ToolTip = entry.Name;
         }
-        internal void SetIcon(ImageSource source) { image.Source = source; }
+        internal static bool NeedsPlate(BitmapSource source)
+        {
+            if (source == null) return false;
+            if (source.Format != PixelFormats.Bgra32) source = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+            int stride = source.PixelWidth * 4;
+            var pixels = new byte[stride * source.PixelHeight];
+            source.CopyPixels(pixels, stride, 0);
+            int solid = 0, dark = 0;
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] < 128) continue;
+                solid++;
+                if (pixels[i] < 100 && pixels[i + 1] < 100 && pixels[i + 2] < 100) dark++;
+            }
+            return solid > 0 && dark > solid * 0.8;
+        }
+        internal void SetIcon(ImageSource source)
+        {
+            fallback = false;
+            image.Source = source;
+            iconFrame.Background = NeedsPlate(source as BitmapSource) ? Glass.IconPlate : Brushes.Transparent;
+        }
+        internal void UseFallback()
+        {
+            var shape = Geometry.Parse(Entry.IsDirectory
+                ? "M2,6 Q2,3 5,3 H12 L16,7 H27 Q30,7 30,10 V25 Q30,28 27,28 H5 Q2,28 2,25 Z"
+                : "M6,4 Q6,1 9,1 H20 L27,8 V28 Q27,31 24,31 H9 Q6,31 6,28 Z M20,1 V8 H27");
+            image.Source = new DrawingImage(new GeometryDrawing(Entry.IsDirectory ? Brushes.SkyBlue : Brushes.AliceBlue, new Pen(Brushes.SteelBlue, 1.25), shape));
+            iconFrame.Background = Brushes.Transparent;
+            fallback = true;
+        }
         internal bool UpdateEntry(DesktopEntry entry, int size)
         {
-            bool changed = Entry.Modified != entry.Modified || image.Width != size;
+            bool changed = fallback || Entry.Modified != entry.Modified || Entry.IsDirectory != entry.IsDirectory || image.Width != size;
             Entry = entry; label.Text = entry.Name; ToolTip = entry.Name;
+            AutomationProperties.SetName(this, entry.Name);
+            AutomationProperties.SetAutomationId(this, "file:" + entry.Path);
+            iconFrame.CornerRadius = new CornerRadius(size * 0.22);
             image.Width = image.Height = size;
             if (changed) IconRevision++;
             return changed;
@@ -131,9 +222,12 @@ namespace MacUI.Desktop.Native
         private readonly Rectangle marquee = new Rectangle { Stroke = Glass.Accent, Fill = Glass.Brush(48, 52, 130, 235), StrokeThickness = 1, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
         private readonly Canvas overlay = new Canvas { IsHitTestVisible = false };
         private readonly TextBlock title;
+        private readonly DockPanel header;
         private readonly Button collapse;
         private Point pressedPoint, marqueePoint;
-        private Point boxDragOffset;
+        private Point boxDragOffset, boxStartCursor, boxStartLocation;
+        private DesktopMonitor boxStartMonitor;
+        private bool boxMoved;
         private Size boxDragSize;
         private double boxExpandedHeight;
         private IconTile pressed;
@@ -161,7 +255,7 @@ namespace MacUI.Desktop.Native
             {
                 root.Background = Brushes.Transparent;
                 root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) }); root.RowDefinitions.Add(new RowDefinition());
-                var header = new DockPanel { Margin = new Thickness(12, 4, 6, 2), Background = Brushes.Transparent };
+                header = new DockPanel { Margin = new Thickness(12, 4, 6, 2), Background = Brushes.Transparent };
                 var menu = Glass.Button("", delegate { OpenGroupMenu(); }, true); menu.Content = Glass.MoreIcon();
                 AutomationProperties.SetName(menu, Session.Model.T("boxes.edit")); DockPanel.SetDock(menu, Dock.Right); header.Children.Add(menu);
                 collapse = Glass.Button("", ToggleCollapsed, true); collapse.Content = Glass.CollapseIcon(false); DockPanel.SetDock(collapse, Dock.Right); header.Children.Add(collapse);
@@ -169,15 +263,7 @@ namespace MacUI.Desktop.Native
                 header.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) {
                     if (Hit<Button>(e.OriginalSource) != null || Session.Model.Locked) return;
                     if (e.ClickCount == 2) { ToggleCollapsed(); return; }
-                    Win32.POINT cursor; Win32.RECT rect;
-                    Win32.GetCursorPos(out cursor); Win32.GetWindowRect(Handle, out rect);
-                    boxDragOffset = new Point((cursor.X - rect.Left) / Monitor.Scale, (cursor.Y - rect.Top) / Monitor.Scale);
-                    boxDragSize = new Size((rect.Right - rect.Left) / Monitor.Scale, (rect.Bottom - rect.Top) / Monitor.Scale);
-                    boxExpandedHeight = Session.Model.Size(Group.Id, Monitor, boxDragSize).Height;
-                    Session.MovingBox = this;
-                    try { DragMove(); }
-                    finally { try { SaveGeometry(); } finally { Session.FinishBoxMove(); } }
-                    e.Handled = true;
+                    e.Handled = BeginBoxMove(PointToScreen(e.GetPosition(this)));
                 };
                 root.Children.Add(header);
                 scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = Icons, Background = Brushes.Transparent, Margin = new Thickness(8, 0, 8, 10), CanContentScroll = false };
@@ -222,19 +308,20 @@ namespace MacUI.Desktop.Native
             SourceInitialized += delegate {
                 source = HwndSource.FromHwnd(Handle); source.AddHook(WindowMessage);
                 long style = Win32.GetWindowLongPtr(Handle, -20).ToInt64(); Win32.SetWindowLongPtr(Handle, -20, new IntPtr((style | 0x80) & ~0x40000));
-                if (!Loose)
-                {
-                    frost = new NativeGlass(this);
-                    frost.SetBlur(Session.Model.GlassBlur);
-                }
+                if (!Loose) NativeGlass.ApplyBlur(this, ref frost, Session.Model.GlassBlur);
             };
             SizeChanged += delegate { ArrangeIcons(); };
             Activated += delegate { Session.Restack(); };
+            Deactivated += delegate { pressed = null; if (selecting) EndMarquee(); EndBoxMove(true); };
             Closed += delegate { dragImage.Dispose(); if (toolbar != null) toolbar.Close(); if (frost != null) frost.Dispose(); if (source != null) source.RemoveHook(WindowMessage); };
             PreviewMouseLeftButtonDown += Press;
             PreviewMouseMove += Move;
             PreviewMouseLeftButtonUp += Release;
-            LostMouseCapture += delegate { if (selecting) EndMarquee(); };
+            LostMouseCapture += delegate {
+                if (IsMouseCaptured) return;
+                if (selecting) EndMarquee();
+                EndBoxMove(true);
+            };
             PreviewMouseRightButtonUp += RightClick;
             PreviewKeyDown += OnKey;
             DragEnter += delegate(object sender, DragEventArgs e) { OnDragOver(sender, e); dragImage.Enter(Handle, e.Data, e.Effects); };
@@ -245,17 +332,6 @@ namespace MacUI.Desktop.Native
         {
             if (message == 0x46 && !Session.Restacking)
             { var position = (Win32.WINDOWPOS)Marshal.PtrToStructure(lparam, typeof(Win32.WINDOWPOS)); position.Flags |= 0x4; Marshal.StructureToPtr(position, lparam, false); }
-            if (message == 0x216 && Session.MovingBox == this)
-            {
-                Win32.POINT cursor; Win32.GetCursorPos(out cursor);
-                var pointer = new Point(cursor.X, cursor.Y);
-                Monitor = Session.MonitorAt(pointer);
-                var size = new Size(Math.Min(boxDragSize.Width, Monitor.Width), Math.Min(boxDragSize.Height, Monitor.Height));
-                var location = Session.PlaceBox(this, DesktopLayout.DragPosition(pointer, boxDragOffset, Monitor), size, true);
-                int left = Monitor.Work.Left + (int)Math.Round(location.X * Monitor.Scale), top = Monitor.Work.Top + (int)Math.Round(location.Y * Monitor.Scale);
-                var rect = new Win32.RECT { Left = left, Top = top, Right = left + (int)Math.Round(size.Width * Monitor.Scale), Bottom = top + (int)Math.Round(size.Height * Monitor.Scale) };
-                Marshal.StructureToPtr(rect, lparam, false); handled = true; return new IntPtr(1);
-            }
             if (message == 0x2E0) Session.ScheduleDisplays();
             if (message == 0x10 && !Session.ClosingWindows && !Session.Stopping) { handled = true; Session.RequestStop(); }
             return IntPtr.Zero;
@@ -268,11 +344,48 @@ namespace MacUI.Desktop.Native
             if (Handle != IntPtr.Zero && !Win32.IsWindowVisible(Handle)) Win32.ShowWindowAsync(Handle, 4);
             if (toolbar != null) toolbar.Place();
         }
+        internal bool BeginBoxMove(Point cursor)
+        {
+            if (Loose || Session.Model.Locked || Session.MovingBox != null || Session.Dragging != null) return false;
+            Win32.RECT rect;
+            if (!Win32.GetWindowRect(Handle, out rect) || !CaptureMouse()) return false;
+            boxStartMonitor = Monitor; boxStartCursor = cursor; boxMoved = false;
+            boxStartLocation = new Point((rect.Left - Monitor.Work.Left) / Monitor.Scale, (rect.Top - Monitor.Work.Top) / Monitor.Scale);
+            boxDragOffset = new Point((cursor.X - rect.Left) / Monitor.Scale, (cursor.Y - rect.Top) / Monitor.Scale);
+            boxDragSize = new Size((rect.Right - rect.Left) / Monitor.Scale, (rect.Bottom - rect.Top) / Monitor.Scale);
+            boxExpandedHeight = Session.Model.Size(Group.Id, Monitor, boxDragSize).Height;
+            Session.MovingBox = this;
+            return true;
+        }
+        internal void MoveBox(Point cursor)
+        {
+            if (Session.MovingBox != this || boxStartMonitor == null) return;
+            if (Session.Model.Locked) { EndBoxMove(false); return; }
+            if (!boxMoved && Math.Abs(cursor.X - boxStartCursor.X) < SystemParameters.MinimumHorizontalDragDistance * boxStartMonitor.Scale
+                && Math.Abs(cursor.Y - boxStartCursor.Y) < SystemParameters.MinimumVerticalDragDistance * boxStartMonitor.Scale) return;
+            boxMoved = true;
+            Monitor = Session.MonitorAt(cursor);
+            var size = new Size(Math.Min(boxDragSize.Width, Monitor.Width), Math.Min(boxDragSize.Height, Monitor.Height));
+            Place(Session.PlaceBox(this, DesktopLayout.DragPosition(cursor, boxDragOffset, Monitor), size, true), size);
+        }
+        internal void EndBoxMove(bool commit)
+        {
+            if (Session.MovingBox != this || boxStartMonitor == null) return;
+            var original = boxStartMonitor;
+            boxStartMonitor = null;
+            if (IsMouseCaptured) ReleaseMouseCapture();
+            try
+            {
+                if (!boxMoved) return;
+                if (commit && !Session.Model.Locked) SaveGeometry();
+                else { Monitor = original; Place(boxStartLocation, boxDragSize); }
+            }
+            finally { Session.FinishBoxMove(); }
+        }
         private void SaveGeometry(bool resized = false)
         {
             if (Loose || Session.Model.Locked) return;
             Win32.RECT rect; Win32.GetWindowRect(Handle, out rect);
-            if (Session.MovingBox == this) Monitor = Session.MonitorAt(new Point((rect.Left + rect.Right) / 2.0, (rect.Top + rect.Bottom) / 2.0));
             var location = new Point((rect.Left - Monitor.Work.Left) / Monitor.Scale, (rect.Top - Monitor.Work.Top) / Monitor.Scale);
             var size = new Size((rect.Right - rect.Left) / Monitor.Scale, (rect.Bottom - rect.Top) / Monitor.Scale);
             if (resized && Json.Flag(Session.Model.Data, "snapToGrid", true))
@@ -297,8 +410,13 @@ namespace MacUI.Desktop.Native
         internal void Update(DesktopGroup group)
         {
             if (cards != null) cards.Refresh();
-            string focused = Tiles.Where(tile => tile.IsKeyboardFocused).Select(tile => tile.Entry.Key).FirstOrDefault();
-            Group = group; if (title != null) title.Text = group.Title + "  ·  " + group.Items.Count;
+            Group = group;
+            if (title != null)
+            {
+                header.Cursor = Session.Model.Locked ? Cursors.Arrow : Cursors.SizeAll;
+                title.Text = group.Title + "  ·  " + group.Items.Count + (group.Error == null ? "" : "  ⚠");
+                title.ToolTip = group.Error;
+            }
             if (!Loose)
             {
                 bool folded = Json.Array(Session.Model.Data, "collapsed").Contains(Group.Id);
@@ -306,7 +424,11 @@ namespace MacUI.Desktop.Native
                 AutomationProperties.SetName(collapse, (string)collapse.ToolTip);
                 scroll.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
             }
-            if (frame != null) { frame.Background = GlassControls.Fill(Session.Contrast, Session.Model.GlassTransparency); frost.SetBlur(Session.Model.GlassBlur); }
+            if (frame != null)
+            {
+                frame.Background = GlassControls.Fill(Session.Contrast, Session.Model.GlassTransparency);
+                NativeGlass.ApplyBlur(this, ref frost, Session.Model.GlassBlur);
+            }
             if (Loose && Json.Flag(Session.Model.Data, "showGrid"))
             {
                 var drawing = new GeometryDrawing(null, new Pen(Glass.Brush(45, 255, 255, 255), 1), Geometry.Parse("M 0,20 L 0,0 20,0"));
@@ -323,14 +445,17 @@ namespace MacUI.Desktop.Native
                 else { tile = new IconTile(entry, Session.Model.IconSize, Loose); Icons.Children.Add(tile); Session.LoadIcon(tile); }
                 retained.Add(tile);
             }
-            foreach (var obsolete in existing.Values) Icons.Children.Remove(obsolete);
+            foreach (var obsolete in existing.Values)
+            {
+                if (pressed == obsolete) pressed = null;
+                obsolete.IconRevision++;
+                Icons.Children.Remove(obsolete);
+            }
             Tiles.Clear(); Tiles.AddRange(retained);
             if (emptyHint != null) { Icons.Children.Remove(emptyHint); emptyHint = null; }
             if (group.Items.Count == 0 && !Loose)
             { emptyHint = Glass.Label(group.Error ?? Session.Model.T(group.Query ? "activity.empty" : "boxes.empty")); emptyHint.Margin = new Thickness(12); emptyHint.MaxWidth = Math.Max(100, Width - 60); Icons.Children.Add(emptyHint); }
             ArrangeIcons(); RefreshSelection();
-            if (focused != null && IsActive)
-            { var tile = Tiles.FirstOrDefault(item => item.Entry.Key == focused); if (tile != null) tile.Focus(); }
         }
         private void ArrangeIcons()
         {
@@ -402,6 +527,12 @@ namespace MacUI.Desktop.Native
         }
         private void Move(object sender, MouseEventArgs e)
         {
+            if (Session.MovingBox == this)
+            {
+                if (e.LeftButton == MouseButtonState.Pressed) MoveBox(PointToScreen(e.GetPosition(this)));
+                else EndBoxMove(true);
+                e.Handled = true; return;
+            }
             if (e.LeftButton != MouseButtonState.Pressed) { pressed = null; if (selecting) EndMarquee(); return; }
             if (selecting)
             {
@@ -422,12 +553,20 @@ namespace MacUI.Desktop.Native
             Session.StartDrag(this, tilePressed.Entry, new Point(pressedPoint.X - Canvas.GetLeft(tilePressed), pressedPoint.Y - Canvas.GetTop(tilePressed)));
             e.Handled = true;
         }
-        private void Release(object sender, MouseButtonEventArgs e) { pressed = null; if (selecting) EndMarquee(); }
+        private void Release(object sender, MouseButtonEventArgs e)
+        {
+            if (Session.MovingBox == this)
+            {
+                MoveBox(PointToScreen(e.GetPosition(this))); EndBoxMove(true); e.Handled = true;
+            }
+            pressed = null; if (selecting) EndMarquee();
+        }
         private void EndMarquee() { selecting = false; marquee.Visibility = Visibility.Collapsed; if (IsMouseCaptured) ReleaseMouseCapture(); }
         private void RightClick(object sender, MouseButtonEventArgs e)
         {
+            if (Hit<DesktopCards>(e.OriginalSource) != null || Hit<ButtonBase>(e.OriginalSource) != null || Hit<ScrollBar>(e.OriginalSource) != null) return;
             var tile = Hit<IconTile>(e.OriginalSource);
-            if (tile != null) { if (!Session.Selected.Contains(tile.Entry.Key)) Session.Select(this, tile, false, false); Session.FileMenu(this, tile); }
+            if (tile != null) { tile.Focus(); if (!Session.Selected.Contains(tile.Entry.Key)) Session.Select(this, tile, false, false); Session.FileMenu(this, tile); }
             else OpenGroupMenu();
             e.Handled = true;
         }
@@ -440,10 +579,12 @@ namespace MacUI.Desktop.Native
         }
         private void OnKey(object sender, KeyEventArgs e)
         {
-            if (Keyboard.FocusedElement is Thumb || Hit<DesktopCards>(e.OriginalSource) != null) return;
+            if (Session.MovingBox == this && e.Key == Key.Escape) { EndBoxMove(false); e.Handled = true; return; }
+            if (Hit<Thumb>(e.OriginalSource) != null || Hit<DesktopCards>(e.OriginalSource) != null || Hit<ButtonBase>(e.OriginalSource) != null
+                || Hit<TextBoxBase>(e.OriginalSource) != null || Hit<MenuBase>(e.OriginalSource) != null || Hit<ScrollBar>(e.OriginalSource) != null) return;
             bool control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             if (e.Key == Key.Escape) { pressed = null; EndMarquee(); Session.Selected.Clear(); Session.RefreshSelection(); }
-            else if (e.Key == Key.A && control) { Session.Selected.UnionWith(Group.Items.Select(i => i.Key)); Session.RefreshSelection(); }
+            else if (e.Key == Key.A && control) { Session.Selected.Clear(); Session.Selected.UnionWith(Group.Items.Select(i => i.Key)); Session.RefreshSelection(); }
             else if (e.Key == Key.C && control) Session.Copy(false);
             else if (e.Key == Key.X && control) Session.Copy(true);
             else if (e.Key == Key.V && control) Session.Paste(this);
@@ -469,7 +610,9 @@ namespace MacUI.Desktop.Native
         private void OnDragOver(object sender, DragEventArgs e)
         {
             var target = Hit<IconTile>(e.OriginalSource);
-            e.Effects = Session.DropEffect(this, target == null ? null : target.Entry, e); e.Handled = true;
+            try { e.Effects = Session.DropEffect(this, target == null ? null : target.Entry, e); }
+            catch (Exception error) { if (!ShellCatalog.IsReadFailure(error)) throw; e.Effects = DragDropEffects.None; }
+            e.Handled = true;
             dragImage.Over(e.Effects);
             if (scroll != null)
             { double y = e.GetPosition(scroll).Y; if (y < 32) scroll.ScrollToVerticalOffset(scroll.VerticalOffset - 12); else if (y > scroll.ActualHeight - 32) scroll.ScrollToVerticalOffset(scroll.VerticalOffset + 12); }
@@ -477,9 +620,18 @@ namespace MacUI.Desktop.Native
         private void OnDrop(object sender, DragEventArgs e)
         {
             var target = Hit<IconTile>(e.OriginalSource); var entry = target == null ? null : target.Entry;
-            e.Effects = Session.DropEffect(this, entry, e); e.Handled = true;
-            dragImage.Drop(e.Effects);
-            if (e.Effects != DragDropEffects.None) Session.Drop(this, entry, e.Data, e.KeyStates, e.Effects, e.GetPosition(Icons));
+            e.Handled = true;
+            try
+            {
+                e.Effects = Session.DropEffect(this, entry, e);
+                dragImage.Drop(e.Effects);
+                if (e.Effects != DragDropEffects.None) Session.Drop(this, entry, e.Data, e.KeyStates, e.Effects, e.GetPosition(Icons));
+            }
+            catch (Exception error)
+            {
+                if (!ShellCatalog.IsReadFailure(error)) throw;
+                e.Effects = DragDropEffects.None; dragImage.Leave(); Session.Error(error);
+            }
         }
     }
 }

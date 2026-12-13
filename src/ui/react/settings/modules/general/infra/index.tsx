@@ -21,9 +21,10 @@ import {
 } from "../application.ts";
 
 import { SettingsGroup, SettingsOption } from "../../../components/SettingsBox/index.tsx";
+import { getStreamingMode, setStreamingMode } from "../../extras/application";
 import { PerformanceSettings } from "./Performance.tsx";
 
-export function General() {
+export function General({ performance = false }: { performance?: boolean }) {
   const [changingAutostart, startTransition] = useTransition();
 
   const language = getLanguage();
@@ -52,104 +53,134 @@ export function General() {
 
   return (
     <>
-      <SettingsGroup>
-        <SettingsOption
-          label={t("general.startup")}
-          action={<Switch onChange={onAutoStart} value={autostart.value} loading={changingAutostart} />}
-        />
-        <SettingsOption
-          label={t("general.language")}
-          action={
-            <Select
-              showSearch
-              filterOption={(_searching, option) => {
-                if (!option) {
-                  return true;
+      {!performance
+        ? (
+          <>
+            <SettingsGroup title={t("preferences.language")} icon="TbWorld">
+              <SettingsOption
+                label={t("general.startup")}
+                action={
+                  <Switch
+                    aria-label={t("general.startup")}
+                    onChange={onAutoStart}
+                    value={autostart.value}
+                    loading={changingAutostart}
+                  />
                 }
-                const searching = _searching.toLocaleLowerCase();
-                let label = option.label.toLocaleLowerCase();
-                let enLabel = option.enLabel.toLocaleLowerCase();
-                return label.includes(searching) || enLabel.includes(searching);
-              }}
-              style={{ width: "200px" }}
-              value={language}
-              options={[...SupportedLanguages]}
-              onSelect={(value) => setLanguage(value)}
-            />
-          }
-        />
+              />
+              <SettingsOption
+                label={t("general.language")}
+                action={
+                  <Select
+                    showSearch
+                    filterOption={(_searching, option) => {
+                      if (!option) {
+                        return true;
+                      }
+                      const searching = _searching.toLocaleLowerCase();
+                      let label = option.label.toLocaleLowerCase();
+                      let enLabel = option.enLabel.toLocaleLowerCase();
+                      return label.includes(searching) || enLabel.includes(searching);
+                    }}
+                    style={{ width: "200px" }}
+                    value={language}
+                    options={[...SupportedLanguages]}
+                    onSelect={(value) => setLanguage(value)}
+                  />
+                }
+              />
+            </SettingsGroup>
+            <SettingsGroup title={t("preferences.date")} icon="TbCalendar">
+              <SettingsOption
+                label={t("general.date_format")}
+                description={
+                  <a
+                    href="https://momentjs.com/docs/#/displaying/format/"
+                    target="_blank"
+                    style={{ opacity: 0.8 }}
+                  >
+                    {t("general.date_format_how_to")}
+                  </a>
+                }
+                action={
+                  <Input
+                    style={{ width: "200px", maxWidth: "200px" }}
+                    placeholder="YYYY-MM-DD"
+                    value={dateFormat}
+                    onChange={(e) => {
+                      setDateFormat(e.currentTarget.value);
+                    }}
+                  />
+                }
+              />
 
-        <SettingsOption
-          label={t("general.date_format")}
-          description={
-            <a
-              href="https://momentjs.com/docs/#/displaying/format/"
-              target="_blank"
-              style={{ opacity: 0.8 }}
-            >
-              {t("general.date_format_how_to")}
-            </a>
-          }
-          action={
-            <Input
-              style={{ width: "200px", maxWidth: "200px" }}
-              placeholder="YYYY-MM-DD"
-              value={dateFormat}
-              onChange={(e) => {
-                setDateFormat(e.currentTarget.value);
-              }}
-            />
-          }
-        />
+              <SettingsOption
+                wide
+                label={t("general.start_of_week")}
+                action={
+                  <Select
+                    style={{ width: "200px" }}
+                    value={startOfWeek}
+                    options={[
+                      { label: t("general.monday"), value: "Monday" },
+                      { label: t("general.sunday"), value: "Sunday" },
+                      { label: t("general.saturday"), value: "Saturday" },
+                    ]}
+                    onSelect={(value) => setStartOfWeek(value)}
+                  />
+                }
+              />
+            </SettingsGroup>
 
-        <SettingsOption
-          wide
-          label={t("general.start_of_week")}
-          action={
-            <Select
-              style={{ width: "200px" }}
-              value={startOfWeek}
-              options={[
-                { label: t("general.monday"), value: "Monday" },
-                { label: t("general.sunday"), value: "Sunday" },
-                { label: t("general.saturday"), value: "Saturday" },
-              ]}
-              onSelect={(value) => setStartOfWeek(value)}
-            />
-          }
-        />
-      </SettingsGroup>
+            <SettingsGroup title={t("preferences.privacy")} icon="TbShieldLock">
+              <SettingsOption
+                label={t("extras.streaming_mode")}
+                description={t("extras.streaming_mode_description")}
+                action={
+                  <Switch
+                    aria-label={t("extras.streaming_mode")}
+                    checked={getStreamingMode()}
+                    onChange={setStreamingMode}
+                  />
+                }
+              />
+            </SettingsGroup>
+          </>
+        )
+        : (
+          <>
+            <SettingsGroup title={t("mac_local.performance_settings")} icon="TbAdjustments">
+              <SettingsOption
+                label={t("general.hardware_acceleration")}
+                description={t("general.hardware_acceleration_description")}
+                action={<Switch onChange={setHardwareAcceleration} checked={hardwareAcceleration} />}
+              />
 
-      <SettingsGroup title={t("mac_local.performance_settings")} icon="TbAdjustments">
-        <SettingsOption
-          label={t("general.hardware_acceleration")}
-          description={t("general.hardware_acceleration_description")}
-          action={<Switch onChange={setHardwareAcceleration} checked={hardwareAcceleration} />}
-        />
+              <SettingsOption
+                label={t("general.suspend_on_game_mode")}
+                description={t("general.suspend_on_game_mode_description")}
+                action={<Switch onChange={setSuspendOnGameMode} checked={suspendOnGameMode} />}
+              />
 
-        <SettingsOption
-          label={t("general.suspend_on_game_mode")}
-          description={t("general.suspend_on_game_mode_description")}
-          action={<Switch onChange={setSuspendOnGameMode} checked={suspendOnGameMode} />}
-        />
+              <SettingsOption
+                label={t("general.polling_interval")}
+                description={t("general.polling_interval_description")}
+                action={
+                  <InputNumber
+                    style={{ width: "100px" }}
+                    min={1}
+                    step={1}
+                    precision={0}
+                    value={pollingInterval}
+                    onChange={(value) => value !== null && setPollingInterval(value)}
+                  />
+                }
+              />
+            </SettingsGroup>
 
-        <SettingsOption
-          label={t("general.polling_interval")}
-          description={t("general.polling_interval_description")}
-          action={
-            <InputNumber
-              style={{ width: "100px" }}
-              min={1}
-              step={1}
-              precision={0}
-              value={pollingInterval}
-              onChange={(value) => value !== null && setPollingInterval(value)}
-            />
-          }
-        />
-      </SettingsGroup>
-
-      <PerformanceSettings />
+            <PerformanceSettings />
+          </>
+        )}
     </>
   );
 }

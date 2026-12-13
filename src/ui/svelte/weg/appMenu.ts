@@ -7,6 +7,7 @@ import { iconPackManager } from "libs/ui/svelte/components/Icon/index.ts";
 import { prefersDarkColorScheme } from "libs/ui/svelte/runes/DarkMode.svelte.ts";
 import { restoreOrLaunch } from "./activation.ts";
 import { launchMotion } from "./state/launch.svelte.ts";
+import { isFixedItem } from "./fixedItems";
 
 const identifier = crypto.randomUUID();
 const onAppMenuClick = "weg::app_menu_click";
@@ -53,7 +54,7 @@ export function getUserApplicationContextMenu(
 
   const items: ContextMenuItem[] = [];
 
-  if (!item.preventPinning) {
+  if (!item.preventPinning && !isFixedItem(item)) {
     if (item.pinned) {
       items.push({
         type: "Item",

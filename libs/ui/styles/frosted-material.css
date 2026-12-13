@@ -7,10 +7,19 @@
   --mac-glass-rim: linear-gradient(145deg, #fffb 0%, #fff3 28%, #fff1 52%, #fff6 100%);
 }
 
+:root[data-color-scheme="dark"] {
+  --mac-glass-surface: rgb(26 28 34 / .36);
+  --mac-glass-rim: linear-gradient(145deg, #fff7, #fff2 35%, #0004 65%, #fff3);
+}
+
 /* Contrast glass retains the wallpaper and strengthens the optical edge. */
 :root[data-glass-contrast="enhanced"] {
   --mac-glass-surface: rgb(35 35 39 / .16);
   --mac-glass-rim: linear-gradient(145deg, #fffe, #fff5 32%, #14141865 60%, #fff9);
+}
+
+:root[data-color-scheme="dark"][data-glass-contrast="enhanced"] {
+  --mac-glass-surface: rgb(20 22 28 / .5);
 }
 
 :where(.mac-frosted-surface) {

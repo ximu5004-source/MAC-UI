@@ -15,6 +15,7 @@ import {
   resetWidgetConfig,
 } from "./application.ts";
 import { widgets } from "../../../state/resources.ts";
+import { monitors } from "../../../state/system.ts";
 import { getDevTools } from "../../developer/application.ts";
 import { ResourceText } from "libs/ui/react/components/ResourceText/index.tsx";
 import { getResourceText } from "libs/ui/react/utils";
@@ -163,7 +164,9 @@ export function WidgetConfiguration({
       )}
 
       <RenderBySettingsDeclaration
-        definitions={widget.settings}
+        definitions={widgetId === "@macui/task-switcher" && monitors.value.length < 2
+          ? widget.settings.filter((def) => !("key" in def) || def.key !== "onlyOnActiveMonitor")
+          : widget.settings}
         values={config}
         onConfigChange={onConfigChange}
         isByMonitor={!!monitorId}

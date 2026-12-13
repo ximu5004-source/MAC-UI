@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { build } from "esbuild";
+import { folderOptions } from "../../src/ui/svelte/weg/folderOptions.ts";
 
 test("mapped folder submenus use native UUIDs and persist the selected action", async () => {
   const result = await build({
@@ -55,4 +56,66 @@ test("mapped folder submenus use native UUIDs and persist the selected action", 
   choose(menu.items.find(entry => entry.key === "open-folder"));
   choose(menu.items.find(entry => entry.key === "remove"));
   assert.deepEqual(actions, [["open_file", folder.path], ["remove", folder.id]]);
+});
+
+test("folder preview trigger forwards the Dock's current folder options", async () => {
+  const result = await build({
+    entryPoints: ["src/ui/svelte/weg/previewWidget.ts"],
+    bundle: true, format: "iife", globalName: "preview", write: false,
+    external: ["@macui/lib", "@macui/lib/types", "./state/settings.svelte.ts", "./dockTarget"],
+  });
+  const prefs = new Map();
+  const storage = {
+    getItem: key => prefs.get(key) ?? null,
+    setItem: (key, value) => prefs.set(key, value),
+  };
+  const triggers = [];
+  const context = {
+    devicePixelRatio: 2,
+    localStorage: storage,
+    require: name => {
+      if (name === "@macui/lib") {
+        return {
+          MacUiCommand: { TriggerWidget: "trigger_widget" },
+          invoke: async (command, args) => triggers.push([command, args]),
+        };
+      }
+      if (name === "@macui/lib/types") {
+        return {
+          Alignment: { Center: "center", End: "end", Start: "start" },
+          MacUiWegSide: { Bottom: "Bottom", Top: "Top", Left: "Left", Right: "Right" },
+        };
+      }
+      if (name === "./state/settings.svelte.ts") {
+        return {
+          settingsState: {
+            position: "Bottom",
+            widgetRect: { hitboxRect: { top: 100, bottom: 500 }, webviewRect: { left: 10, top: 20 } },
+          },
+        };
+      }
+      assert.equal(name, "./dockTarget");
+      return { captureDockTarget: async () => null };
+    },
+  };
+  runInNewContext(result.outputFiles[0].text, context);
+
+  const path = "C:\\Fixture";
+  const folder = { id: "folder-1", path };
+  const item = { getBoundingClientRect: () => ({ left: 20, right: 60, top: 30, bottom: 70 }) };
+  const selections = [
+    { sort: "modified", display: "folder", view: "list" },
+    { sort: "kind", display: "stack", view: "fan" },
+    { sort: "created", display: "folder", view: "grid" },
+  ];
+  for (const selection of selections) {
+    for (const [option, value] of Object.entries(selection)) {
+      prefs.set(`macui.dock.${option}.${path.toLowerCase()}`, value);
+    }
+    await context.preview.triggerPreviewWidget(item, [], undefined, folder);
+    const customArgs = triggers.at(-1)[1].payload.customArgs;
+    assert.equal(customArgs.folderPath, path);
+    assert.deepEqual(JSON.parse(JSON.stringify(customArgs.folderOptions)), folderOptions(path, storage));
+    assert.deepEqual(JSON.parse(JSON.stringify(customArgs.folderOptions)), selection);
+  }
 });

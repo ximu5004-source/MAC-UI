@@ -7,10 +7,9 @@
   import { t } from "libs/ui/svelte/utils/i18n";
   import { fileName } from "../dynamic-island/shelf";
 
-  import { folderOptions, folderView, sortedFolder } from "../weg/folderOptions";
+  import { folderView, sortedFolder, type FolderOptions } from "../weg/folderOptions";
 
-  let { root, side }: { root: string; side: MacUiWegSide } = $props();
-  const options = $derived(folderOptions(root));
+  let { root, side, options }: { root: string; side: MacUiWegSide; options: FolderOptions } = $props();
   let searching = $state(false);
   let search = $state<HTMLInputElement>();
   let folders = $state<string[]>([]);
@@ -21,6 +20,8 @@
   let query = $state("");
   let revision = $state(0);
   let limit = $state(48);
+  const fanPitch = 56;
+  let fanOffset = $state(0);
   let list: HTMLDivElement;
   let screenWidth = $state(screen.availWidth);
   let screenHeight = $state(screen.availHeight);
@@ -58,11 +59,14 @@
     mode;
     path;
     limit = 48;
+    fanOffset = 0;
     if (list) list.scrollTop = 0;
   });
 
-  function loadMore() {
-    if (limit < filtered.length && list.scrollHeight - list.clientHeight - Math.abs(list.scrollTop) < 96) {
+  function onScroll() {
+    const distance = Math.abs(list.scrollTop);
+    if (mode === "fan") fanOffset = distance / fanPitch;
+    if (limit < filtered.length && list.scrollHeight - list.clientHeight - distance < 96) {
       limit += 48;
     }
   }
@@ -120,11 +124,12 @@
     <input type="search" bind:this={search} bind:value={query} placeholder={$t("folder.search")} aria-label={$t("folder.search")} />
   {/if}
   {#if error}<div class="notice" role="alert">{error}</div>{/if}
-  <div class="files" bind:this={list} onscroll={loadMore} role="group" aria-label={$t("folder.count", { n: String(filtered.length) })}>
+  <div class="files" bind:this={list} onscroll={onScroll} role="group" aria-label={$t("folder.count", { n: String(filtered.length) })}
+    style:--fan-pitch={fanPitch + "px"} style:--fan-offset={fanOffset}>
     {#each filtered.slice(0, limit) as entry, i (entry.path)}
       <button class="file" title={entry.name} aria-label={entry.name}
         style:--delay={Math.min(i, 7) * 16 + "ms"}
-        style:--bend={Math.min(i, 7) ** 1.8 * 2 + "px"}
+        style:--index={i}
         style:--step={Math.min(i + 1, 8)}
         onclick={() => entry.directory ? folders.push(entry.path) : open(entry.path)}>
         <span class="art"><DockFileIcon {entry} /></span>
@@ -137,7 +142,7 @@
       {/if}
     {/each}
     {#if mode !== "grid"}
-      <button class="file explorer" style:--bend={Math.min(filtered.length, 7) ** 1.8 * 2 + "px"}
+      <button class="file explorer" style:--index={Math.min(filtered.length, limit)}
         style:--step={Math.min(filtered.length + 1, 8)} style:--delay={Math.min(filtered.length, 7) * 16 + "ms"}
         onclick={() => open(path)}>
         <span class="art"><Icon iconName="TbArrowUpRight" /></span>
@@ -214,17 +219,49 @@
   [data-view="list"] .file:hover { color: white; background: #2478e7; }
   .explorer .art { display: grid; place-items: center; font-size: 17px; }
   .folder[data-view="fan"] {
-    width: min(398px,var(--max-w)); max-height: min(488px, var(--max-h));
+    --header-space: 0px;
+    --search-space: 0px;
+    width: min(398px,var(--max-w)); max-height: var(--max-h);
     background: transparent; border: none; box-shadow: none; padding: 4px; gap: 6px;
     backdrop-filter: none;
+  }
+  [data-view="fan"]:has(> header) { --header-space: 46px; }
+  [data-view="fan"]:has(> input) { --search-space: 38px; }
+  [data-view="fan"] header { height: 40px; box-sizing: border-box; }
+  [data-view="fan"] input { height: 32px; box-sizing: border-box; }
+  .folder[data-view="fan"] .files {
+    --available: calc(var(--max-h) - 8px - var(--header-space) - var(--search-space));
+    max-height: min(calc(9 * var(--fan-pitch)), round(down, var(--available), var(--fan-pitch)));
+    box-sizing: border-box;
+    gap: 0;
+    scrollbar-width: none;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
   }
   [data-view="fan"] :is(.notice,header) {
     align-self: center; max-width: 92%; background: var(--surface); border-radius: 18px; padding: 5px 9px;
   }
   .folder[data-view="fan"] .file {
+    /* Keep the curve attached to the visible rows as the contents scroll. */
+    --row: clamp(0, var(--index) - var(--fan-offset), 9);
+    --bend: calc(1.25px * var(--row) * var(--row));
+    height: var(--fan-pitch); box-sizing: border-box;
     flex-direction: row-reverse; align-self: flex-end;
     margin-right: max(0px, calc(50% - 29px - var(--bend)));
     max-width: calc(50% + 29px + var(--bend)); padding: 2px 5px;
+  }
+  .folder[data-view="fan"]:is([data-side="Left"], [data-side="Right"]) .file {
+    max-width: calc(100% - var(--bend));
+    margin-right: var(--bend);
+    --rise: -56px;
+    --offset: var(--bend);
+  }
+  .folder[data-view="fan"][data-side="Left"] .file {
+    flex-direction: row;
+    align-self: flex-start;
+    margin: 0 0 0 var(--bend);
+    --offset: calc(-1 * var(--bend));
   }
   [data-view="fan"] .art {
     width: 48px; height: 48px; filter: drop-shadow(0 2px 2px #0004);
@@ -240,8 +277,10 @@
   [data-view="fan"] .file:hover { background: transparent; }
   [data-view="fan"] .file:hover .name { background: #287adf; color: white; }
   [data-view="fan"][data-side="Bottom"] .files { flex-direction: column-reverse; }
-  @media (prefers-color-scheme: dark) {
-    .folder { --surface: rgb(32 38 47 / 95%); --ink: #f4f7fd; --secondary: #b4c2cf; --hover: #ffffff18; }
+  [data-view="fan"] .file:not(.explorer) { scroll-snap-align: start; }
+  [data-view="fan"][data-side="Bottom"] .file:not(.explorer) { scroll-snap-align: end; }
+  :global(html[data-color-scheme="dark"]) .folder {
+    --surface: rgb(32 38 47 / 95%); --ink: #f4f7fd; --secondary: #b4c2cf; --hover: #ffffff18;
   }
   @media (prefers-reduced-motion: no-preference) {
     .folder.mac-frosted-surface {
@@ -256,7 +295,7 @@
     }
     [data-side="Top"] .file { --rise: -56px; }
     @keyframes unfurl {
-      from { opacity: 0; transform: translate(calc(-1 * var(--bend)),calc(var(--rise, 56px) * var(--step))) scale(.62); }
+      from { opacity: 0; transform: translate(var(--offset, calc(-1 * var(--bend))),calc(var(--rise, 56px) * var(--step))) scale(.62); }
     }
   }
 </style>

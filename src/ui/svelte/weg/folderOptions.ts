@@ -14,13 +14,23 @@ function key(path: string, option: Option) {
 }
 
 export function folderOptions(path: string, storage: Pick<Storage, "getItem"> = localStorage) {
-  const read = (option: Option) => storage.getItem(key(path, option));
+  return readFolderOptions({
+    sort: storage.getItem(key(path, "sort")),
+    display: storage.getItem(key(path, "display")),
+    view: storage.getItem(key(path, "view")),
+  });
+}
+
+export function readFolderOptions(selection: unknown) {
+  const settings = selection as Partial<Record<Option, unknown>> | null;
   return {
-    sort: folderChoices.sort.find(value => value === read("sort")) ?? "name",
-    display: folderChoices.display.find(value => value === read("display")) ?? "stack",
-    view: folderChoices.view.find(value => value === read("view")) ?? "auto",
+    sort: folderChoices.sort.find(value => value === settings?.sort) ?? "name",
+    display: folderChoices.display.find(value => value === settings?.display) ?? "stack",
+    view: folderChoices.view.find(value => value === settings?.view) ?? "auto",
   } as const;
 }
+
+export type FolderOptions = ReturnType<typeof folderOptions>;
 
 export function saveFolderOption(path: string, action: string, storage: Pick<Storage, "setItem"> = localStorage) {
   for (const option of Object.keys(folderChoices) as Option[]) {
@@ -32,10 +42,10 @@ export function saveFolderOption(path: string, action: string, storage: Pick<Sto
   return false;
 }
 
-export function folderView(view: ReturnType<typeof folderOptions>["view"], count: number, side: string) {
-  if (view === "list" || view === "grid") return view;
-  if (side === "Left" || side === "Right") return "grid";
-  return view === "fan" || (count > 0 && count <= 6) ? "fan" : "grid";
+export function folderView(view: FolderOptions["view"], count: number, side: string) {
+  if (view !== "auto") return view;
+  const horizontal = side === "Bottom" || side === "Top";
+  return horizontal && count > 0 && count <= 6 ? "fan" : "grid";
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });

@@ -35,17 +35,19 @@ namespace MacUI.Desktop.Native
         private static readonly Dictionary<string, string[]> Categories = new Dictionary<string, string[]> {
             {"images", "avif bmp gif heic jpeg jpg png svg webp".Split(' ')}, {"documents", "csv doc docx md pdf ppt pptx rtf txt xls xlsx".Split(' ')},
             {"videos", "avi m4v mkv mov mp4 webm wmv".Split(' ')}, {"audio", "aac flac m4a mp3 ogg wav wma".Split(' ')},
-            {"archives", "7z gz rar tar zip".Split(' ')}, {"apps", "appref-ms bat cmd exe lnk msi".Split(' ')} };
+            {"archives", "7z gz rar tar zip".Split(' ')}, {"apps", "appref-ms bat cmd exe lnk msi url".Split(' ')} };
         internal string Scope(DesktopEntry entry)
         {
             var assignments = Json.Map(Organization, "assignments");
             string assigned = Json.Text(assignments, entry.Key);
             if (assigned != "" && (!assigned.StartsWith("box:", StringComparison.Ordinal) || Boxes.Any(b => Json.Text(b, "id") == assigned && Json.Text(b, "kind") != "recent" && Json.Text(b, "kind") != "frequent"))) return assigned;
             string scope = "other";
-            var matched = Boxes.FirstOrDefault(b => Json.Array(b, "extensions").Select(Convert.ToString).Contains(entry.Extension));
+            var matched = String.IsNullOrEmpty(entry.Extension) ? null : Boxes.FirstOrDefault(b =>
+                Json.Text(b, "kind") != "recent" && Json.Text(b, "kind") != "frequent" &&
+                Json.Array(b, "extensions").Select(Convert.ToString).Contains(entry.Extension, StringComparer.OrdinalIgnoreCase));
             if (matched != null) scope = Json.Text(matched, "id");
             else if (entry.IsNamespace) scope = "desktop";
-            else if (Json.Text(Organization, "strategy") == "deskgo") scope = entry.IsDirectory ? "deskgo-folders" : entry.Extension == "lnk" ? "desktop" : "deskgo-files";
+            else if (Json.Text(Organization, "strategy") == "deskgo") scope = entry.IsDirectory ? "deskgo-folders" : entry.IsShortcut ? "desktop" : "deskgo-files";
             else if (entry.IsDirectory) scope = "folders";
             else foreach (var category in Categories) if (category.Value.Contains(entry.Extension)) { scope = category.Key; break; }
             return Json.Array(Organization, "dismissedCategories").Contains(scope) ? "desktop" : scope;

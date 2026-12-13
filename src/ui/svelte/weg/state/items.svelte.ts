@@ -7,6 +7,7 @@ import { getWindowsForItem, interactables } from "./windows.svelte.ts";
 import { plugins, wegItems } from "./getters.svelte.ts";
 import { isHorizontalDock } from "./settings.svelte.ts";
 import { stableUUID } from "libs/ui/utils.ts";
+import { arrangeDockItems, isFixedItem, isFixedPlugin } from "../fixedItems";
 
 interface OptimisticDockState {
   isReorderDisabled: boolean;
@@ -43,13 +44,13 @@ function getStateFromStored(state: WegItems): OptimisticDockState {
 
   return {
     isReorderDisabled: state.isReorderDisabled,
-    items: [
+    items: arrangeDockItems([
       ...sanitize(state.left),
       HARDCODED_SEPARATOR_LEFT,
       ...sanitize(state.center),
       HARDCODED_SEPARATOR_RIGHT,
       ...sanitize(state.right),
-    ],
+    ]),
   };
 }
 
@@ -69,7 +70,7 @@ export const dockState = {
     _dockState = value;
   },
   set items(value: WegItem[]) {
-    _dockState = { ..._dockState, items: value };
+    _dockState = { ..._dockState, items: arrangeDockItems(value) };
   },
 };
 
@@ -83,7 +84,7 @@ subscribe(MacUiEvent.WegAddItem, (e) => {
   const items = [..._dockState.items];
   const separatorIdx = items.findIndex((i) => i.id === HARDCODED_SEPARATOR_RIGHT.id);
   items.splice(separatorIdx, 0, item);
-  _dockState = { ..._dockState, items };
+  dockState.items = items;
 });
 
 subscribe(MacUiEvent.WegAddFolder, ({ payload }) => {
@@ -110,7 +111,7 @@ listen<SyncPayload>("hidden::sync-dock-items", ({ payload }) => {
   if (payload.source === CLIENT_ID) return;
   if (JSON.stringify(payload.state) !== JSON.stringify(_dockState)) {
     isRemoteUpdate = true;
-    _dockState = { ...payload.state, items: payload.state.items.filter((item) => item.type !== "Media") };
+    _dockState = { ...payload.state, items: arrangeDockItems(payload.state.items.filter((item) => item.type !== "Media")) };
   }
 });
 
@@ -165,30 +166,26 @@ export const dockStateActions = {
   remove(idToRemove: string) {
     _dockState = {
       ..._dockState,
-      items: _dockState.items.filter((item) => item.id !== idToRemove),
+      items: _dockState.items.filter((item) => item.id !== idToRemove || isFixedItem(item)),
     };
   },
   pinApp(id: string) {
-    _dockState = {
-      ..._dockState,
-      items: _dockState.items.map((item) => (item.id === id ? { ...item, pinned: true } : item)),
-    };
+    dockState.items = _dockState.items.map((item) =>
+      item.id === id && item.type === "AppOrFile" ? { ...item, pinned: true } : item
+    );
   },
   unpinApp(id: string) {
-    _dockState = {
-      ..._dockState,
-      items: _dockState.items.map((item) => (item.id === id ? { ...item, pinned: false } : item)),
-    };
+    dockState.items = _dockState.items.map((item) =>
+      item.id === id && item.type === "AppOrFile" && !isFixedItem(item) ? { ...item, pinned: false } : item
+    );
   },
   addPlugin(plugin: PluginId) {
     if (!plugins.value.some((p) => p.id === plugin)) return;
     if (_dockState.items.some((i) => i.type === "Plugin" && i.plugin === plugin)) return;
-    _dockState = {
-      ..._dockState,
-      items: [..._dockState.items, { id: crypto.randomUUID(), type: "Plugin", plugin }],
-    };
+    dockState.items = [..._dockState.items, { id: crypto.randomUUID(), type: "Plugin", plugin }];
   },
   removePlugin(plugin: PluginId) {
+    if (isFixedPlugin(plugin)) return;
     _dockState = {
       ..._dockState,
       items: _dockState.items.filter((i) => !(i.type === "Plugin" && i.plugin === plugin)),
@@ -230,24 +227,15 @@ export const dockStateActions = {
     }
 
     items.splice(insertIdx, 0, newSeparator);
-    _dockState = { ..._dockState, items };
+    dockState.items = items;
   },
 };
 
 $effect.root(() => {
   $effect(() => {
     const pluginIds = new Set(plugins.value.map((p) => p.id));
-    const hasStalePlugin = _dockState.items.some(
-      (item) => item.type === "Plugin" && !pluginIds.has(item.plugin),
-    );
-    if (!hasStalePlugin) return;
-
-    _dockState = {
-      ..._dockState,
-      items: _dockState.items.filter(
-        (item) => !(item.type === "Plugin" && !pluginIds.has(item.plugin)),
-      ),
-    };
+    const stale = (item: WegItem) => item.type === "Plugin" && !isFixedPlugin(item.plugin) && !pluginIds.has(item.plugin);
+    if (_dockState.items.some(stale)) dockState.items = _dockState.items.filter(item => !stale(item));
   });
 });
 
@@ -294,15 +282,6 @@ $effect.root(() => {
 
     if (itemsToRemove.size === 0 && newItems.length === 0) return;
 
-    const filteredItems = state.items.filter((item) => !itemsToRemove.has(item.id));
-    const separatorRightIdx = filteredItems.findIndex((i) => i.id === HARDCODED_SEPARATOR_RIGHT.id);
-    _dockState = {
-      ...state,
-      items: [
-        ...filteredItems.slice(0, separatorRightIdx),
-        ...newItems,
-        ...filteredItems.slice(separatorRightIdx),
-      ],
-    };
+    dockState.items = [...state.items.filter((item) => !itemsToRemove.has(item.id)), ...newItems];
   });
 });

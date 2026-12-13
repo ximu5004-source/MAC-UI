@@ -9,6 +9,7 @@ import { getDevTools } from "../../../developer/application";
 import { SettingsGroup, SettingsOption } from "../../../../components/SettingsBox";
 import Compact from "antd/es/space/Compact";
 import { DockSizeControl } from "./DockSizeControl";
+import { monitors } from "../../../../state/system";
 
 export function MacUiWegSettings() {
   const settings = getWegConfig();
@@ -30,6 +31,8 @@ export function MacUiWegSettings() {
       <DockSizeControl
         value={settings.size}
         position={settings.position}
+        motion={settings}
+        onMotionChange={patchWegConfig}
         onChange={(size) => patchWegConfig({ size })}
       />
       <SettingsGroup title={t("settings_detail.layout")} icon="TbLayoutGrid">
@@ -213,36 +216,40 @@ export function MacUiWegSettings() {
             />
           }
         />
-        <SettingsOption
-          label={t("weg.items.temporal_visibility.label")}
-          action={
-            <Select
-              aria-label={t("weg.items.temporal_visibility.label")}
-              style={{ width: 180 }}
-              value={settings.temporalItemsVisibility}
-              options={[{ value: "All", label: t("weg.items.temporal_visibility.all") }, {
-                value: "OnMonitor",
-                label: t("weg.items.temporal_visibility.on_monitor"),
-              }]}
-              onChange={(temporalItemsVisibility) => patchWegConfig({ temporalItemsVisibility })}
+        {monitors.value.length > 1 && (
+          <>
+            <SettingsOption
+              label={t("weg.items.temporal_visibility.label")}
+              action={
+                <Select
+                  aria-label={t("weg.items.temporal_visibility.label")}
+                  style={{ width: 180 }}
+                  value={settings.temporalItemsVisibility}
+                  options={[{ value: "All", label: t("weg.items.temporal_visibility.all") }, {
+                    value: "OnMonitor",
+                    label: t("weg.items.temporal_visibility.on_monitor"),
+                  }]}
+                  onChange={(temporalItemsVisibility) => patchWegConfig({ temporalItemsVisibility })}
+                />
+              }
             />
-          }
-        />
-        <SettingsOption
-          label={t("weg.items.pinned_visibility.label")}
-          action={
-            <Select
-              aria-label={t("weg.items.pinned_visibility.label")}
-              style={{ width: 180 }}
-              value={settings.pinnedItemsVisibility}
-              options={[{ value: "Always", label: t("weg.items.pinned_visibility.always") }, {
-                value: "WhenPrimary",
-                label: t("weg.items.pinned_visibility.when_primary"),
-              }]}
-              onChange={(pinnedItemsVisibility) => patchWegConfig({ pinnedItemsVisibility })}
+            <SettingsOption
+              label={t("weg.items.pinned_visibility.label")}
+              action={
+                <Select
+                  aria-label={t("weg.items.pinned_visibility.label")}
+                  style={{ width: 180 }}
+                  value={settings.pinnedItemsVisibility}
+                  options={[{ value: "Always", label: t("weg.items.pinned_visibility.always") }, {
+                    value: "WhenPrimary",
+                    label: t("weg.items.pinned_visibility.when_primary"),
+                  }]}
+                  onChange={(pinnedItemsVisibility) => patchWegConfig({ pinnedItemsVisibility })}
+                />
+              }
             />
-          }
-        />
+          </>
+        )}
         {devTools && (
           <SettingsOption
             label={t("weg.show_end_task")}

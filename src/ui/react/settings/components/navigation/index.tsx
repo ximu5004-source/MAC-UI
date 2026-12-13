@@ -3,7 +3,7 @@ import { Input, Modal } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
-import { searchSettings, sections } from "../../modules/Hub/catalog";
+import { destinations, searchSettings } from "../../modules/Hub/catalog";
 import cs from "./index.module.css";
 
 export function SettingsSearch() {
@@ -28,9 +28,7 @@ export function SettingsSearch() {
     return () => document.removeEventListener("keydown", key);
   }, []);
   useEffect(close, [location.pathname, location.search]);
-  const items = query.trim()
-    ? searchSettings(query, t, i18n)
-    : sections.map((item) => ({ ...item, label: t(`settings_home.${item.key}`), hint: undefined }));
+  const items = query.trim() ? searchSettings(query, t, i18n) : destinations(t, i18n).filter((item) => !item.hint);
   return (
     <>
       <button
@@ -54,7 +52,9 @@ export function SettingsSearch() {
         width={540}
         centered
         afterOpenChange={(visible) =>
-          visible ? input.current?.querySelector("input")?.focus() : trigger.current?.focus()}
+          visible
+            ? input.current?.querySelector("input")?.focus()
+            : !document.querySelector("main [data-setting]:focus") && trigger.current?.focus()}
       >
         <div ref={input}>
           <Input
@@ -64,6 +64,10 @@ export function SettingsSearch() {
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
             onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.isComposing) {
+                event.preventDefault();
+                document.getElementById("settings-search-results")?.querySelector("a")?.click();
+              }
               if (event.key === "ArrowDown") {
                 event.preventDefault();
                 document.getElementById("settings-search-results")?.querySelector("a")?.focus();

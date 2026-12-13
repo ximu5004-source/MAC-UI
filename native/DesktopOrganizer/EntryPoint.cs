@@ -19,7 +19,13 @@ namespace MacUI.Desktop.Native
         {
             lock (outputLock)
             {
-                if (type == "error" && logPath != null) File.AppendAllText(logPath, DateTime.UtcNow.ToString("o") + " " + Json.Write(payload) + Environment.NewLine, Encoding.UTF8);
+                if (type == "error" && logPath != null)
+                {
+                    try { File.AppendAllText(logPath, DateTime.UtcNow.ToString("o") + " " + Json.Write(payload) + Environment.NewLine, Encoding.UTF8); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                    catch (System.Security.SecurityException) { }
+                }
                 if (output != null)
                 {
                     try { output.WriteLine(Json.Write(new { type = type, payload = payload })); output.Flush(); }
@@ -54,8 +60,16 @@ namespace MacUI.Desktop.Native
                     {
                         var stopRegistration = ThreadPool.RegisterWaitForSingleObject(stop, delegate { app.Dispatcher.BeginInvoke(new Action(session.RequestStop)); }, null, Timeout.Infinite, true);
                         session.Contrast = arguments.Contains("--contrast"); session.Send += Write;
+                        session.SetAppearance(Value(arguments, "--appearance", "light"));
                         session.Toolbar = Json.Parse(Value(arguments, "--toolbar", "{}"));
                         app.DispatcherUnhandledException += delegate(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs error) {
+                            if (error.Exception is IOException || error.Exception is UnauthorizedAccessException || error.Exception is System.Security.SecurityException)
+                            {
+                                error.Handled = true;
+                                session.Error(error.Exception);
+                                if (error.Exception.Data.Contains("nativeOperation")) session.Model.Notify();
+                                return;
+                            }
                             Write("error", new { error = error.Exception.ToString() });
                             error.Handled = true; app.Shutdown(1);
                         };
@@ -107,7 +121,10 @@ namespace MacUI.Desktop.Native
             if (type == "settings")
             {
                 session.Toolbar = Json.Map(message, "toolbar"); session.ScheduleDisplays();
-                session.Model.Text.SetLanguage(Json.Text(message, "locale", "en")); session.Contrast = Json.Flag(message, "contrast"); session.Model.Notify(); return;
+                session.Model.Text.SetLanguage(Json.Text(message, "locale", "en"));
+                session.Contrast = Json.Flag(message, "contrast");
+                session.SetAppearance(Json.Text(message, "appearanceMode", "light"));
+                session.Model.Notify(); return;
             }
             if (type == "refresh") { session.Refresh(); return; }
             if (type != "controls") throw new ArgumentException("Unknown native widget request: " + type);

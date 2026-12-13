@@ -27,6 +27,8 @@ await build({
   },
   test: false, // this is performed by CI
   typeCheck: false, // this is performed by CI
+  // Use the workspace lockfile so widgets and their host share the same Tauri classes.
+  skipNpmInstall: true,
   entryPoints: [
     {
       name: ".",

@@ -1,3 +1,63 @@
+preferences:
+  overview: "設定概覽"
+  system: "一般"
+  appearance: "外觀"
+  wallpapers: "桌布"
+  desktop: "桌面與小工具"
+  dock: "Dock 與啟動台"
+  toolbar: "頂部列與動態島"
+  notifications: "通知與浮動視窗"
+  windows: "視窗與快速鍵"
+  extras: "關於 MAC UI"
+  collapse: "收合側邊欄"
+  expand: "展開側邊欄"
+  date: "日期與行事曆"
+  language: "啟動與語言"
+  privacy: "隱私"
+  maintenance: "維護"
+  displays: "個別螢幕設定"
+  components: "桌面元件"
+  customize: "調整外觀"
+  active: "已開啟 {{count}} 個桌面元件"
+  common: "常用設定"
+  keys: "鍵盤快速鍵"
+  size: "Dock 大小"
+  mode: "外觀模式"
+  useMode: "切換至{{mode}}外觀"
+  autoHint: "選擇「自動」時，外觀會隨 Windows 的應用程式主題切換。"
+  contrastHint: "提高文字與背景的明暗差異，讓玻璃邊緣更清晰。"
+  vdMain: "管理虛擬桌面"
+  vdSwitch: "切換虛擬桌面"
+  vdMove: "移動視窗並切換桌面"
+  vdSend: "將視窗傳送至其他桌面"
+  other: "其他快速鍵"
+  modes:
+    light: "淺色"
+    dark: "深色"
+    auto: "自動"
+  groups:
+    general: "基本設定"
+    performance: "效能與電源"
+    developer: "開發者選項"
+    wallpaper-manager: "桌布設定"
+    wallpapers: "桌布庫"
+    desktop-shell: "桌面整理"
+    weg: "Dock 列"
+    material: "玻璃材質"
+    apps-menu: "啟動台"
+    fancy-toolbar: "頂部列"
+    dynamic-island: "動態島"
+    flyouts: "通知與浮動視窗"
+    task-switcher: "工作切換"
+    shortcuts: "快速鍵"
+  descriptions:
+    desktop-shell: "圖示、整理盒與小工具"
+    weg: "圖示大小、動畫與停駐位置"
+    apps-menu: "應用程式啟動方式與快速鍵"
+    fancy-toolbar: "工具列配置與自動隱藏"
+    dynamic-island: "停留展開與膠囊顯示"
+    flyouts: "訊息提示、音量與亮度"
+
 settings_detail:
   wallpaper_library: 桌布庫
   toggle: "啟用{{name}}"
@@ -373,6 +433,15 @@ wall:
   withOverlay: 啟用疊加層
   workspace_collections: 工作區集合
 weg:
+  motion:
+    title: 圖示動畫
+    preview: 播放動畫
+    reset: 還原預設動畫
+    hoverMagnification: 懸停放大倍率
+    hoverRange: 影響範圍
+    hoverDuration: 反應時間
+    launchBounceHeight: 啟動彈跳高度
+    hint: 移動滑鼠查看放大效果，按一下「播放動畫」預覽啟動彈跳。儲存後套用至 Dock。
   window_animation:
     label: 視窗動畫
     description: 選擇視窗最小化與還原時的效果。神奇效果會讓視窗沿 Dock 圖示方向收合與展開。

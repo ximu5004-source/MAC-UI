@@ -43,7 +43,11 @@ try {
     Send-Request @{type='controls'; id='invalid'; patch=@{iconSize=999}}
     $response = Read-Response 'controls'
     if ($response.id -ne 'invalid' -or !$response.error) { throw 'Invalid settings request was accepted' }
-    Send-Request @{type='settings'; locale='en'; contrast=$true}
+    foreach ($mode in @('dark', 'light', 'auto', 'dark')) {
+        Send-Request @{type='settings'; locale='en'; contrast=$true; appearanceMode=$mode}
+        $changed = Read-Response 'changed'
+        if ($changed.iconSize -ne 64) { throw 'Appearance change reset desktop settings' }
+    }
     if ($StopMethod -eq 'Installer') {
         $installDirectory = [IO.Directory]::GetParent([IO.Path]::GetDirectoryName($binary)).Parent.FullName
         $expected = Join-Path $installDirectory 'static/native/macui-desktop.exe'

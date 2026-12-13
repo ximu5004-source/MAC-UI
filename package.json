@@ -1,6 +1,6 @@
 {
   "name": "macui",
-  "version": "4.3.8",
+  "version": "4.3.9",
   "description": "MAC UI — a local-first desktop workspace for Windows",
   "type": "module",
   "license": "AGPL-3.0-or-later",

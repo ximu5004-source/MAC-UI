@@ -17,7 +17,7 @@ export const SettingsGroup = ({ children, title, description, icon }: Props) => 
   return (
     <div className={cs.group} data-settings-card>
       {title && (
-        <div className={cs.heading}>
+        <div className={cs.heading} data-setting>
           {icon && (
             <span className={cs.groupIcon} aria-hidden="true">
               <Icon iconName={icon} size={19} />

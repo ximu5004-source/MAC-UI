@@ -1,8 +1,9 @@
-use std::sync::LazyLock;
+use std::{path::PathBuf, sync::LazyLock};
 
 use macui_core::{
     resource::WidgetId,
     state::{WegItem, WegItemData, WegItems},
+    system_state::Relaunch,
 };
 use parking_lot::Mutex;
 use uuid::Uuid;
@@ -33,6 +34,7 @@ impl WegItemsManager {
 
     pub fn write(&self, mut items: WegItems) -> Result<()> {
         items.sanitize();
+        arrange_fixed_items(&mut items);
         let path = MACUI_COMMON
             .widget_data_dir(&WidgetId::known_weg())
             .join("state.yml");
@@ -58,9 +60,9 @@ impl WegItemsManager {
                 .chain(&items.right)
                 .any(|item| matches!(item, WegItem::Media { .. }));
             items.sanitize();
+            let layout_changed = arrange_fixed_items(&mut items);
             resolve_msix_paths(&mut items);
-            if had_legacy_media {
-                // Persist the one-way move to the toolbar without resetting any pinned layout.
+            if had_legacy_media || layout_changed {
                 atomic_write_file(&path, serde_yaml::to_string(&items)?.as_bytes())?;
             }
             items
@@ -87,6 +89,7 @@ impl WegItemsManager {
                 }
             };
             items.sanitize();
+            arrange_fixed_items(&mut items);
             atomic_write_file(&path, serde_yaml::to_string(&items)?.as_bytes())?;
             items
         };
@@ -104,21 +107,7 @@ impl WegItemsManager {
             return Ok(initial_items());
         }
 
-        // Start with the base structure from initial_items
-        let base = initial_items();
-
-        // Build the center section with imported items
-        let center: Vec<WegItem> = windows_pinned_items
-            .into_iter()
-            .map(WegItem::AppOrFile)
-            .collect();
-
-        Ok(WegItems {
-            is_reorder_disabled: base.is_reorder_disabled,
-            left: base.left,
-            center,
-            right: base.right,
-        })
+        Ok(items_from_apps(windows_pinned_items))
     }
 
     /// Import pinned items from Windows taskbar.
@@ -157,33 +146,115 @@ impl WegItemsManager {
     }
 }
 
-fn initial_items() -> WegItems {
-    WegItems {
-        is_reorder_disabled: false,
-        left: vec![
-            WegItem::Plugin {
-                id: Uuid::new_v4(),
-                plugin: "@default/weg-start-menu".into(),
-            },
-            WegItem::Plugin {
-                id: Uuid::new_v4(),
-                plugin: "@default/weg-show-desktop".into(),
-            },
-        ],
-        center: vec![WegItem::AppOrFile(WegItemData {
-            id: Uuid::new_v4(),
-            umid: None,
-            path: "C:\\Windows\\explorer.exe".into(),
-            display_name: t!("file_explorer").to_string(),
-            pinned: true,
-            prevent_pinning: false,
-            relaunch: None,
-        })],
-        right: vec![WegItem::Plugin {
-            id: Uuid::new_v4(),
-            plugin: "@default/weg-trash-bin".into(),
-        }],
+const EXPLORER: &str = "Microsoft.Windows.Explorer";
+const LAUNCHPAD: &str = "@default/weg-start-menu";
+const TRASH: &str = "@default/weg-trash-bin";
+
+fn plugin_item(name: &str) -> WegItem {
+    WegItem::Plugin {
+        id: Uuid::new_v4(),
+        plugin: name.into(),
     }
+}
+
+fn explorer_path() -> PathBuf {
+    PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into()))
+        .join("explorer.exe")
+}
+
+fn is_explorer(data: &WegItemData, executable: &str) -> bool {
+    if data
+        .umid
+        .as_deref()
+        .is_some_and(|id| !id.is_empty() && id != EXPLORER)
+    {
+        return false;
+    }
+    if let Some(relaunch) = &data.relaunch {
+        if relaunch
+            .args
+            .as_ref()
+            .is_some_and(|args| !args.to_string().trim().is_empty())
+        {
+            return false;
+        }
+        if relaunch.command.eq_ignore_ascii_case(executable)
+            || relaunch.command.eq_ignore_ascii_case("explorer.exe")
+        {
+            return true;
+        }
+    }
+    data.umid.as_deref() == Some(EXPLORER)
+        || data.path.to_string_lossy().eq_ignore_ascii_case(executable)
+}
+
+fn arrange_fixed_items(items: &mut WegItems) -> bool {
+    let path = explorer_path();
+    let mut explorer = None;
+    let mut launchpad = None;
+    let mut trash = None;
+    let mut count = 0;
+    let positions = [
+        items.left.first().map(|i| *i.id()),
+        items.left.get(1).map(|i| *i.id()),
+        items.right.last().map(|i| *i.id()),
+    ];
+    for group in [&mut items.left, &mut items.center, &mut items.right] {
+        group.retain(|item| {
+            match item {
+                WegItem::AppOrFile(data) if is_explorer(data, &path.to_string_lossy()) => {
+                    explorer.get_or_insert_with(|| data.clone());
+                }
+                WegItem::Plugin { plugin, .. } if plugin.as_str() == LAUNCHPAD => {
+                    launchpad.get_or_insert_with(|| item.clone());
+                }
+                WegItem::Plugin { plugin, .. } if plugin.as_str() == TRASH => {
+                    trash.get_or_insert_with(|| item.clone());
+                }
+                _ => return true,
+            }
+            count += 1;
+            false
+        });
+    }
+    let mut explorer = explorer.unwrap_or_else(|| WegItemData {
+        id: Uuid::new_v4(),
+        display_name: t!("file_explorer").to_string(),
+        path: path.clone(),
+        ..Default::default()
+    });
+    let launchpad = launchpad.unwrap_or_else(|| plugin_item(LAUNCHPAD));
+    let trash = trash.unwrap_or_else(|| plugin_item(TRASH));
+    let changed = count != 3
+        || !explorer.pinned
+        || explorer.umid.as_deref() != Some(EXPLORER)
+        || explorer.relaunch.is_none()
+        || positions != [Some(explorer.id), Some(*launchpad.id()), Some(*trash.id())];
+    explorer.pinned = true;
+    explorer.umid = Some(EXPLORER.into());
+    explorer.relaunch.get_or_insert_with(|| Relaunch {
+        command: path.to_string_lossy().into_owned(),
+        ..Default::default()
+    });
+    items
+        .left
+        .splice(0..0, [WegItem::AppOrFile(explorer), launchpad]);
+    items.right.push(trash);
+    changed
+}
+
+fn items_from_apps(apps: Vec<WegItemData>) -> WegItems {
+    let mut items = WegItems {
+        left: vec![plugin_item("@default/weg-show-desktop")],
+        center: apps.into_iter().map(WegItem::AppOrFile).collect(),
+        ..Default::default()
+    };
+    arrange_fixed_items(&mut items);
+    items
+}
+
+fn initial_items() -> WegItems {
+    items_from_apps(Vec::new())
 }
 
 fn update_weg_items_paths(items: &mut [WegItem]) {
@@ -217,37 +288,86 @@ mod tests {
 
     #[test]
     fn test_initial_items_structure() {
-        let items = initial_items();
-
-        assert_eq!(
-            items.left.len(),
-            2,
-            "Left should have StartMenu and ShowDesktop"
-        );
-        assert_eq!(items.center.len(), 1, "Center should have File Explorer");
-        assert_eq!(items.right.len(), 1, "Right should have TrashBin only");
-
-        // Verify left items
-        assert!(matches!(items.left[0], WegItem::Plugin { .. }));
-        assert!(matches!(items.left[1], WegItem::Plugin { .. }));
-
-        // Verify center has explorer
-        if let WegItem::AppOrFile(ref data) = items.center[0] {
-            assert!(data.path.to_string_lossy().contains("explorer.exe"));
-            assert!(data.pinned);
-        } else {
-            panic!("Center item should be AppOrFile");
-        }
-
-        // Verify right items
-        assert!(matches!(items.right[0], WegItem::Plugin { .. }));
+        let mut items = initial_items();
+        assert_eq!(items.left.len(), 3);
+        assert!(items.center.is_empty());
+        assert_eq!(items.right.len(), 1);
+        assert!(matches!(&items.left[0], WegItem::AppOrFile(data)
+            if data.path == explorer_path() && data.pinned && data.umid.as_deref() == Some(EXPLORER)));
         assert!(
-            !items
-                .left
-                .iter()
-                .chain(&items.center)
-                .chain(&items.right)
-                .any(|item| matches!(item, WegItem::Media { .. }))
+            matches!(&items.left[1], WegItem::Plugin { plugin, .. } if plugin.as_str() == LAUNCHPAD)
+        );
+        assert!(
+            matches!(&items.left[2], WegItem::Plugin { plugin, .. } if plugin.as_str() == "@default/weg-show-desktop")
+        );
+        assert!(
+            matches!(&items.right[0], WegItem::Plugin { plugin, .. } if plugin.as_str() == TRASH)
+        );
+        assert!(!arrange_fixed_items(&mut items));
+    }
+
+    #[test]
+    fn fixed_items_preserve_mapped_folders_shortcuts_and_ids_across_reload() {
+        let id = Uuid::new_v4();
+        let shortcut = WegItemData {
+            id: Uuid::new_v4(),
+            path: explorer_path(),
+            relaunch: Some(Relaunch {
+                command: "explorer.exe".into(),
+                args: Some(macui_core::system_state::RelaunchArguments::String(
+                    r"C:\Projects".into(),
+                )),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let folder = WegItem::Folder {
+            id: Uuid::new_v4(),
+            path: r"E:\Projects".into(),
+        };
+        let mut items = WegItems {
+            left: vec![plugin_item(TRASH)],
+            center: vec![
+                WegItem::AppOrFile(shortcut.clone()),
+                WegItem::AppOrFile(WegItemData {
+                    id,
+                    path: explorer_path(),
+                    ..Default::default()
+                }),
+                plugin_item(TRASH),
+            ],
+            right: vec![folder.clone(), plugin_item(LAUNCHPAD)],
+            is_reorder_disabled: true,
+        };
+        assert!(arrange_fixed_items(&mut items));
+        assert_eq!(items.left.len(), 2);
+        assert_eq!(*items.left[0].id(), id);
+        assert_eq!(items.center.len(), 1);
+        assert_eq!(*items.center[0].id(), shortcut.id);
+        assert_eq!(items.right.len(), 2);
+        assert_eq!(items.right[0].id(), folder.id());
+        assert!(items.is_reorder_disabled);
+        let saved = serde_yaml::to_string(&items).unwrap();
+        let mut loaded = serde_yaml::from_str(&saved).unwrap();
+        assert!(!arrange_fixed_items(&mut loaded));
+        assert_eq!(serde_yaml::to_string(&loaded).unwrap(), saved);
+    }
+
+    #[test]
+    fn windows_import_keeps_apps_with_their_own_identity() {
+        let app = WegItemData {
+            id: Uuid::new_v4(),
+            umid: Some("Example.App".into()),
+            relaunch: Some(Relaunch {
+                command: "explorer.exe".into(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let imported = items_from_apps(vec![app.clone()]);
+        assert_eq!(*imported.center[0].id(), app.id);
+        assert!(
+            matches!(&imported.left[0], WegItem::AppOrFile(data) if data.umid.as_deref() == Some(EXPLORER))
         );
     }
 

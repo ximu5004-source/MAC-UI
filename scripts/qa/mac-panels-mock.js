@@ -188,8 +188,11 @@
       window.islandFixturePlacement = payload;
       delete document.documentElement.dataset.widgetHidden;
     };
-    widget.ready = () => window.openIslandFixture(panel === "weg-preview"
-      ? { customArgs: { folderPath: "C:\\Fixture", position: "Bottom" } } : {});
+    widget.ready = async ({ show = true } = {}) => {
+      if (show) await window.openIslandFixture(panel === "weg-preview"
+        ? { customArgs: { folderPath: "C:\\Fixture", position: "Bottom" } } : {});
+      document.documentElement.dataset.widgetReady = "";
+    };
     widget.hide = async () => {
       document.documentElement.dataset.widgetHidden = "";
       status("hide", {});

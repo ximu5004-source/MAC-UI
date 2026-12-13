@@ -64,6 +64,7 @@ export function FancyToolbarSettings() {
           }
         />
         <SettingsOption
+          wide
           label={t("toolbar.dock_side")}
           action={
             <Compact>

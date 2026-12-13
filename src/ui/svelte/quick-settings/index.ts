@@ -12,6 +12,7 @@ const root = document.getElementById("root")!;
 
 const widget = Widget.getCurrent();
 await widget.init({
+  closeOnHide: false,
   autoSizeByContent: root,
 });
 await configureMacPanel(widget);

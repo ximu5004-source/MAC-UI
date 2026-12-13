@@ -26,6 +26,8 @@ show_desktop:
 start:
   label: Start Menu
 taskbar_menu:
+  open_menu: Open Dock menu
+  menu_hint: Dock menu · You can also Shift-right-click any icon
   add_folder: "Map folder…"
   folder_failed: "Cannot open folder"
   open_folder: "Open in Explorer"

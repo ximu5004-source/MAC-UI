@@ -7,6 +7,7 @@ import { locale } from "./i18n/index.ts";
 import { dockState, dockStateActions } from "./state/items.svelte.ts";
 import { isHorizontalDock } from "./state/settings.svelte.ts";
 import { plugins, settings } from "./state/getters.svelte.ts";
+import { isFixedPlugin } from "./fixedItems";
 
 const MENU_ID = crypto.randomUUID();
 const PLUGINS_SUBMENU_ID = crypto.randomUUID();
@@ -126,7 +127,7 @@ export function getMacUiWegMenu(
   }
 
   const pluginList = [
-    ...plugins.value.map((plugin) => ({
+    ...plugins.value.filter(plugin => !isFixedPlugin(plugin.id)).map((plugin) => ({
       type: "Item",
       key: plugin.id,
       label: getResourceText(plugin.metadata.displayName, language),

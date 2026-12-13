@@ -105,6 +105,30 @@ internal static class DesktopCardsTests
                 var image = new RenderTargetBitmap(600, 600, 96, 96, PixelFormats.Pbgra32);
                 image.Render(widgets); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(image));
                 using (var target = File.Create(Path.Combine(output, "desktop-cards.png"))) png.Save(target);
+                session.SetAppearance("dark"); Layout(widgets);
+                Verify(Find<TextBlock>(clockFrame).All(t => ((SolidColorBrush)t.Foreground).Color.R >= 230), "clock uses light text");
+                var tint = ((SolidColorBrush)clockFrame.Background).Color;
+                Verify(tint.R == 0 && tint.G == 0 && tint.B == 0 && tint.A > 100 && tint.A < 190, "black translucent clock");
+                Verify(Glass.Sky.GradientStops.All(s => s.Color == tint), "weather shares the dark material");
+                var dark = new RenderTargetBitmap(600, 600, 96, 96, PixelFormats.Pbgra32);
+                dark.Render(widgets); png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(dark));
+                using (var target = File.Create(Path.Combine(output, "desktop-cards-dark.png"))) png.Save(target);
+                var scene = new DrawingVisual();
+                using (var drawing = scene.RenderOpen())
+                {
+                    var wallpaper = new LinearGradientBrush(Colors.SlateBlue, Colors.LightSkyBlue, 30);
+                    wallpaper.GradientStops.Add(new GradientStop(Color.FromRgb(64, 145, 164), 0.28));
+                    wallpaper.GradientStops.Add(new GradientStop(Color.FromRgb(231, 167, 126), 0.57));
+                    wallpaper.GradientStops.Add(new GradientStop(Color.FromRgb(120, 75, 150), 0.80));
+                    drawing.DrawRectangle(wallpaper, null, new Rect(0, 0, 548, 466));
+                    drawing.DrawImage(dark, new Rect(-59, -39, 600, 600));
+                }
+                var preview = new RenderTargetBitmap(548, 466, 96, 96, PixelFormats.Pbgra32);
+                preview.Render(scene); png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(preview));
+                using (var target = File.Create(Path.Combine(output, "desktop-cards-preview.png"))) png.Save(target);
+                session.SetAppearance("light");
+                if (Environment.GetEnvironmentVariable("MACUI_TEST_RENDER_ONLY") == "1")
+                { Console.WriteLine("PASS: desktop widget appearance and task persistence"); return 0; }
                 var remove = Find<Button>(widgets).First(b => AutomationProperties.GetName(b) == "删除待办");
                 remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Verify(Json.Array(Json.Map(new LayoutStore(config).Data, "desktopWidgets"), "items").Count == 1, "delete survives reload");

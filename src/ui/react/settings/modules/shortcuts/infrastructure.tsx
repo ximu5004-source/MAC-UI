@@ -1,4 +1,5 @@
 import { invoke, MacUiCommand, Widget } from "@macui/lib";
+import type { WidgetId } from "@macui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Input, message, Switch, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
@@ -60,32 +61,13 @@ export function Shortcuts() {
         />
       </SettingsGroup>
 
-      {/* Virtual Desktop */}
-      <SettingsGroup>
-        <SettingsSubGroup label={t("header.labels.virtual_desk")}>
-          {groups.system.vdMain.map(mapEntry)}
-        </SettingsSubGroup>
-      </SettingsGroup>
-
-      <SettingsGroup>
-        <SettingsSubGroup label={t("header.labels.virtual_desk")}>
-          {groups.system.vdSwitch.map(mapEntry)}
-        </SettingsSubGroup>
-      </SettingsGroup>
-
-      <SettingsGroup>
-        <SettingsSubGroup label={t("header.labels.virtual_desk")}>
-          {groups.system.vdMove.map(mapEntry)}
-        </SettingsSubGroup>
-      </SettingsGroup>
-
-      <SettingsGroup>
-        <SettingsSubGroup label={t("header.labels.virtual_desk")}>
-          {groups.system.vdSend.map(mapEntry)}
-        </SettingsSubGroup>
-      </SettingsGroup>
-
-      {/* Widget groups */}
+      {(["vdMain", "vdSwitch", "vdMove", "vdSend"] as const).map((group) =>
+        groups.system[group].length > 0 && (
+          <SettingsGroup key={group} title={t(`preferences.${group}`)} icon="TbKeyboard">
+            {groups.system[group].map(mapEntry)}
+          </SettingsGroup>
+        )
+      )}
       {Array.from(groups.byWidget.values()).map(({ widget, entries }) => (
         <SettingsGroup key={widget.id}>
           <SettingsSubGroup label={<ResourceText text={widget.metadata.displayName} />}>
@@ -107,8 +89,27 @@ export function Shortcuts() {
       ))}
 
       {/* Misc */}
-      <SettingsGroup>{groups.system.misc.map(mapEntry)}</SettingsGroup>
+      {groups.system.misc.length > 0 && (
+        <SettingsGroup title={t("preferences.other")}>{groups.system.misc.map(mapEntry)}</SettingsGroup>
+      )}
     </>
+  );
+}
+
+export function WidgetShortcuts({ widgetId }: { widgetId: WidgetId }) {
+  const { t } = useTranslation();
+  const shortcuts = shortcutGroups.value.byWidget.get(widgetId);
+  if (!shortcuts?.entries.length) return null;
+  return (
+    <SettingsGroup title={t("header.labels.shortcuts")} icon="TbKeyboard">
+      {shortcuts.entries.map((entry) => (
+        <Shortcut
+          key={entry.id}
+          entry={entry}
+          onChanged={(keys) => updateShortcut(entry, keys)}
+        />
+      ))}
+    </SettingsGroup>
   );
 }
 

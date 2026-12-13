@@ -1,10 +1,10 @@
 {
   "product": "MAC UI",
-  "version": "4.3.8",
+  "version": "4.3.9",
   "maintainer": "JONA",
-  "sourceCommit": "4536a36e849196e6ce113d71bb514deb4a66467e",
-  "releaseSourceCommit": "e677f50101ffb34d17707b0e3a294f9711ef6fcc",
+  "sourceCommit": "95d82d6f75f13dcdbf2d8760574be61e62df8225",
+  "releaseTag": "v4.3.9",
   "upstream": "https://github.com/eythaann/Seelen-UI",
   "upstreamBase": "3907ad68c08a49f71a6649c7d5dc3e61e74623f8",
-  "publication": "releaseSourceCommit identifies the local 4.3.8 installer sources. sourceCommit includes the later settings navigation, retirement of the window layout tool and refreshed bundled artwork."
+  "publication": "sourceCommit identifies the base revision. The v4.3.9 tag identifies the complete source tree for the Windows x64 installer."
 }

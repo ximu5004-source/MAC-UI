@@ -118,7 +118,6 @@ impl ResourceManager {
             key: "@macui/weg::folder".to_owned(),
             icon: Icon {
                 base: Some("folder.svg".to_owned()),
-                mask: Some("folder.svg".to_owned()),
                 ..Default::default()
             },
         }));

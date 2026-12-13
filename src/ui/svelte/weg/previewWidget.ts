@@ -2,6 +2,7 @@ import { invoke, MacUiCommand } from "@macui/lib";
 import { Alignment, MacUiWegSide, type UserAppWindow, type WidgetId } from "@macui/lib/types";
 import { settingsState } from "./state/settings.svelte.ts";
 import { captureDockTarget } from "./dockTarget";
+import { folderOptions } from "./folderOptions";
 
 export async function triggerPreviewWidget(itemEl: HTMLElement, windows: UserAppWindow[], hovered?: () => boolean, folder?: { id: string; path: string }) {
   const dockSide = settingsState.position;
@@ -58,7 +59,11 @@ export async function triggerPreviewWidget(itemEl: HTMLElement, windows: UserApp
       alignX,
       alignY,
       customArgs: {
-        ...(folder ? { folderPath: folder.path, __macuiPopupToggleSource: "dock-folder:" + folder.id } : {}),
+        ...(folder ? {
+          folderPath: folder.path,
+          folderOptions: folderOptions(folder.path),
+          __macuiPopupToggleSource: "dock-folder:" + folder.id,
+        } : {}),
         hwnds: windows.map((w) => w.hwnd),
         position: dockSide,
         hoverAnchor: hovered ? anchor : null,

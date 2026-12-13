@@ -29,7 +29,7 @@ namespace MacUI.Desktop.Native
                 foreach (var command in desktop.Session.DesktopCommands(desktop))
                 {
                     if (command.Title == null) { menu.Items.Add(new Separator()); continue; }
-                    var item = Glass.Item(command.Title, command.Action, command.Enabled); item.IsChecked = command.Checked; menu.Items.Add(item);
+                    menu.Items.Add(CommandItem(command));
                 }
                 menu.PlacementTarget = this; menu.IsOpen = true;
             });
@@ -39,11 +39,23 @@ namespace MacUI.Desktop.Native
             SourceInitialized += delegate {
                 source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle); source.AddHook(WindowMessage);
                 long style = Win32.GetWindowLongPtr(source.Handle, -20).ToInt64(); Win32.SetWindowLongPtr(source.Handle, -20, new IntPtr((style | 0x80) & ~0x40000));
-                glass = new NativeGlass(this); glass.SetBlur(model.GlassBlur); model.Changed += UpdateMaterial;
+                NativeGlass.ApplyBlur(this, ref glass, model.GlassBlur);
+                model.Changed += UpdateMaterial;
             };
             Loaded += delegate { Place(); };
             Activated += delegate { desktop.Session.Restack(); };
             Closed += delegate { model.Changed -= UpdateMaterial; if (glass != null) glass.Dispose(); if (source != null) source.RemoveHook(WindowMessage); };
+        }
+        private static MenuItem CommandItem(NativeMenuItem command)
+        {
+            var item = new MenuItem { Header = command.Title, IsEnabled = command.Enabled, IsChecked = command.Checked };
+            if (command.Children != null)
+            {
+                foreach (var child in command.Children)
+                    item.Items.Add(child.Title == null ? (object)new Separator() : CommandItem(child));
+            }
+            else if (command.Action != null) item.Click += delegate { command.Action(); };
+            return item;
         }
         private IntPtr WindowMessage(IntPtr hwnd, int message, IntPtr wparam, IntPtr lparam, ref bool handled)
         {
@@ -52,7 +64,10 @@ namespace MacUI.Desktop.Native
             return IntPtr.Zero;
         }
         private void UpdateMaterial()
-        { frame.Background = GlassControls.Fill(desktop.Session.Contrast, desktop.Session.Model.GlassTransparency); glass.SetBlur(desktop.Session.Model.GlassBlur); }
+        {
+            frame.Background = GlassControls.Fill(desktop.Session.Contrast, desktop.Session.Model.GlassTransparency);
+            NativeGlass.ApplyBlur(this, ref glass, desktop.Session.Model.GlassBlur);
+        }
         internal void Place()
         {
             var monitor = desktop.Monitor;

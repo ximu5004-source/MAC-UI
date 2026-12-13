@@ -4,7 +4,8 @@
   gap: 12px;
   padding: 16px 18px;
   margin-bottom: 16px;
-  border-radius: 28px;
+  border: 1px solid var(--mac-stroke);
+  border-radius: var(--config-border-radius);
   background: var(--mac-surface);
   box-shadow: var(--mac-shadow);
 }
@@ -45,7 +46,7 @@
   flex-shrink: 0;
 }
 .status {
-  display: none;
+  display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;

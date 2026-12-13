@@ -24,12 +24,14 @@
   import "libs/ui/styles/glass-material.css";
   import { attachDockAnimationTargets } from "../animationTargets";
   import { attachDockMagnification } from "../magnification";
+  import { normalizeDockMotion } from "libs/ui/utils/dockMotion";
 
   // Workaround for https://github.com/clauderic/dnd-kit/issues/2112
   const manager = createDragDropManager();
   onDestroy(() => manager.destroy());
 
   const settings = $derived(settingsState.value as any);
+  const motion = $derived(normalizeDockMotion(settingsState.value));
   const isHorizontal = $derived(settings?.position === "Top" || settings?.position === "Bottom");
 
   function isItemVisible(item: SwItem): boolean {
@@ -81,7 +83,11 @@
     e.stopPropagation();
     const alignX = settingsState.popupAlignX;
     const alignY = settingsState.popupAlignY;
-    const cursor = { x: e.clientX, y: e.clientY };
+    const button = e.currentTarget instanceof HTMLButtonElement ? e.currentTarget : null;
+    const bounds = button && !e.detail ? button.getBoundingClientRect() : null;
+    const cursor = bounds
+      ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }
+      : { x: e.clientX, y: e.clientY };
     invoke(MacUiCommand.TriggerContextMenu, {
       menu: { ...getMacUiWegMenu($t, cursor), alignX, alignY },
       forwardTo: null,
@@ -105,17 +111,21 @@
 
 <div
   {@attach attachDockAnimationTargets}
-  {@attach attachDockMagnification}
+  {@attach (dock) => attachDockMagnification(dock, motion)}
   role="toolbar"
   tabindex="0"
   data-has-margin={!!settings?.margin}
   data-size={settings?.mode === MacUiWegMode.FullWidth ? "full-width" : "min-content"}
   class="taskbar mac-dock-material {settingsState.position.toLowerCase()}"
   data-mac-material="dock"
+  data-bounce={motion.launchBounceHeight > 0}
   style={glassAppearanceStyle(settingsState.allByWidget[GLASS_SETTINGS_WIDGET]?.glassAppearance)}
+  style:--dock-hover-duration={motion.hoverDuration + "ms"}
+  style:--dock-bounce-height={motion.launchBounceHeight + "%"}
   class:horizontal={isHorizontal}
   class:vertical={!isHorizontal}
   class:hidden={dockShouldBeHidden.value}
+  oncontextmenucapture={(event) => { if (event.shiftKey) onContextMenu(event); }}
   oncontextmenu={onContextMenu}
 >
   <BackgroundByLayers />
@@ -132,7 +142,7 @@
         {:else}
           <DockItemsGroup id="left" items={visibleGroupedItems.left} {itemIndexById} />
           <DockItemsGroup id="center" items={visibleGroupedItems.center} {itemIndexById} />
-          <DockItemsGroup id="right" items={visibleGroupedItems.right} {itemIndexById} />
+          <DockItemsGroup id="right" items={visibleGroupedItems.right} {itemIndexById} openMenu={onContextMenu} />
         {/if}
       </div>
 

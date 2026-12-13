@@ -23,6 +23,7 @@ internal static class NativeTests
     }
     [STAThread] private static int Main(string[] arguments)
     {
+        if (arguments.Length == 1 && arguments[0] == "--box-input") return BoxInputTests.Run();
         if (arguments.Length == 2 && arguments[0] == "--desktop-widgets") return DesktopCardsTests.Run(arguments[1]);
         if (arguments.Length == 2 && arguments[0] == "--visual") return VisualTests.Run(arguments[1]);
         if (arguments.Length == 2 && arguments[0] == "--menu-ui") return MenuUiTests.Run(arguments[1]);
@@ -50,6 +51,7 @@ internal static class NativeTests
         {
             assertions += ShellMenuTests.Run();
             assertions += AtomicWriteTests.Run();
+            CatalogChecks.Run(directory);
             var config = Path.Combine(directory, "config"); Directory.CreateDirectory(config);
             string original = "{\"schemaVersion\":3,\"arrangeMode\":\"category\",\"customFutureSetting\":{\"value\":7},\"organization\":{\"strategy\":\"deskgo\",\"boxes\":[],\"assignments\":{}}}";
             File.WriteAllText(Path.Combine(config, "desktop-shell.json"), original);
@@ -131,11 +133,44 @@ internal static class NativeTests
             var materialReload = new DesktopModel(new LayoutStore(config), model.Text);
             Check(materialReload.GlassTransparency == 94 && materialReload.GlassBlur == 68, "Native glass settings persist across restarts");
             var tile = new IconTile(firstEntry, 48, false);
+            Check(DesktopSession.Cancelled(new System.ComponentModel.Win32Exception(1223)) &&
+                !DesktopSession.Cancelled(new UnauthorizedAccessException()), "Shell cancellation is distinct from access denial");
+            var shortcut = new DesktopEntry { Path = "site.url", Extension = "url" };
+            Check(model.Scope(shortcut) == "desktop", "Internet shortcuts stay with other shortcuts");
+            shortcut.Extension = "appref-ms";
+            Check(model.Scope(shortcut) == "desktop", "Application references stay with other shortcuts");
+            var iconBitmap = System.Windows.Media.Imaging.BitmapSource.Create(2, 1, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null,
+                new byte[] { 10, 10, 10, 255, 250, 250, 250, 0 }, 8);
+            Check(IconTile.NeedsPlate(iconBitmap), "A dark transparent icon needs a light plate");
+            tile.SetIcon(iconBitmap);
+            var iconPanel = (System.Windows.Controls.StackPanel)tile.Child;
+            var plate = (System.Windows.Controls.Border)iconPanel.Children[0];
+            var tileCaption = (System.Windows.Controls.TextBlock)iconPanel.Children[1];
+            Glass.SetDark(true);
+            Check(((System.Windows.Media.SolidColorBrush)plate.Background).Color.A == 255 &&
+                ((System.Windows.Media.SolidColorBrush)tileCaption.Foreground).Color.R > 230, "Dark mode updates an existing icon and its caption");
+            Glass.SetDark(false);
+            Check(((System.Windows.Media.SolidColorBrush)plate.Background).Color.A == 0, "Light mode restores the original icon");
+            tile.UseFallback();
+            Check(((System.Windows.Controls.Image)plate.Child).Source != null, "Shell extraction failure has a visible fallback");
+            tile.SetIcon(iconBitmap);
             Check(!tile.UpdateEntry(DesktopEntry.File(first, true), 48) && tile.IconRevision == 1, "Unchanged native icons preserve their image revision");
             Check(DesktopSession.TransferEffect(new[] { first }, destination, 0, System.Windows.DragDropEffects.Copy) == System.Windows.DragDropEffects.Copy, "Copy-only drag sources cannot be moved");
             Check(DesktopSession.TransferEffect(new[] { first }, destination, System.Windows.DragDropKeyStates.ShiftKey, System.Windows.DragDropEffects.Copy) == System.Windows.DragDropEffects.None, "Explicit move respects source capabilities");
             model.Catalog.Desktop.AddRange(new[] { firstEntry, secondEntry });
             Check(model.Scope(firstEntry) == "deskgo-files", "Desktop grouping");
+            int previousSize = model.IconSize;
+            var originalAttributes = File.GetAttributes(model.Store.FilePath);
+            try
+            {
+                File.SetAttributes(model.Store.FilePath, originalAttributes | FileAttributes.ReadOnly);
+                bool refused = false;
+                try { model.Patch(new Dictionary<string, object> { { "iconSize", 96 } }); }
+                catch (UnauthorizedAccessException) { refused = true; }
+                catch (IOException) { refused = true; }
+                Check(refused && model.IconSize == previousSize, "Denied layout writes roll back in-memory settings");
+            }
+            finally { File.SetAttributes(model.Store.FilePath, originalAttributes); }
             string box = model.AddBox("工作", "manual", "");
             model.Assign(new[] { first, second }, box);
             model.Reorder(box, model.Catalog.Desktop, new[] { second }, first);

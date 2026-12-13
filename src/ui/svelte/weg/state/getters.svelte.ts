@@ -10,6 +10,9 @@ subscribe(MacUiEvent.VirtualDesktopsChanged, virtualDesktops.setByPayload);
 export const monitors = lazyRune(() => invoke(MacUiCommand.SystemGetMonitors));
 subscribe(MacUiEvent.SystemMonitorsChanged, monitors.setByPayload);
 
+export const powerMode = lazyRune(() => invoke(MacUiCommand.GetPowerMode));
+subscribe(MacUiEvent.PowerMode, powerMode.setByPayload);
+
 export const players = lazyRune(() => invoke(MacUiCommand.GetMediaSessions));
 subscribe(MacUiEvent.MediaSessions, players.setByPayload);
 
@@ -55,6 +58,7 @@ PluginList.onChange((list) => {
 await Promise.all([
   virtualDesktops.init(),
   monitors.init(),
+  powerMode.init(),
   players.init(),
   notifications.init(),
   mousePos.init(),

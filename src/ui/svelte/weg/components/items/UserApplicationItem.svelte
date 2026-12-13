@@ -71,7 +71,7 @@
     if (event.pointerType !== "mouse" || event.buttons || isOverlay || !windows.length) return;
     const revision = hoverRevision;
     const stillHere = () => revision === hoverRevision && !!itemEl?.matches(":hover") &&
-      !dockIsDragging.value && windows.length > 0;
+      !windowsState.gameActive && !dockIsDragging.value && windows.length > 0;
     hoverTimer = setTimeout(() => {
       if (itemEl && stillHere()) void triggerPreviewWidget(itemEl, windows, stillHere).catch(console.error);
     }, 260);

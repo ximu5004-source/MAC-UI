@@ -1,22 +1,34 @@
-import { computed, effect } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import type { WidgetId } from "@macui/lib/types";
 import { settings } from "./mod";
 
 const SETTINGS_WIDGET = "@macui/settings" as WidgetId;
-export type ColorScheme = "light" | "dark";
+export type AppearanceMode = "light" | "dark" | "auto";
 
-// MAC UI has its own appearance preference. The first launch is light even
-// when Windows uses dark mode; this does not change Windows' system setting.
-export const colorScheme = computed<ColorScheme>(() =>
-  settings.value.byWidget[SETTINGS_WIDGET]?.colorScheme === "dark" ? "dark" : "light"
+const media = matchMedia("(prefers-color-scheme: dark)");
+const systemDark = signal(media.matches);
+media.addEventListener("change", (event) => { systemDark.value = event.matches; });
+
+export const appearanceMode = computed<AppearanceMode>(() => {
+  const mode = settings.value.byWidget[SETTINGS_WIDGET]?.appearanceMode;
+  return mode === "dark" || mode === "auto" ? mode : "light";
+});
+export const darkAppearance = computed(() =>
+  appearanceMode.value === "auto" ? systemDark.value : appearanceMode.value === "dark"
+);
+export const enhancedContrast = computed(() =>
+  settings.value.byWidget[SETTINGS_WIDGET]?.colorScheme === "dark"
 );
 
 effect(() => {
-  const mode = colorScheme.value;
-  document.documentElement.dataset.glassContrast = mode === "dark" ? "enhanced" : "original";
+  const root = document.documentElement;
+  root.dataset.appearanceMode = appearanceMode.value;
+  root.dataset.glassContrast = enhancedContrast.value ? "enhanced" : "original";
+  root.dataset.colorScheme = darkAppearance.value ? "dark" : "light";
+  root.style.colorScheme = root.dataset.colorScheme;
 });
 
-export function setColorScheme(mode: ColorScheme) {
+export function updateAppearance(patch: { appearanceMode?: AppearanceMode; colorScheme?: "light" | "dark" }) {
   settings.value = {
     ...settings.value,
     byWidget: {
@@ -24,7 +36,7 @@ export function setColorScheme(mode: ColorScheme) {
       [SETTINGS_WIDGET]: {
         enabled: true,
         ...settings.value.byWidget[SETTINGS_WIDGET],
-        colorScheme: mode,
+        ...patch,
       },
     },
   };

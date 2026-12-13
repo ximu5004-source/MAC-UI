@@ -1,115 +1,122 @@
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router";
 import type { WidgetId } from "@macui/lib/types";
-import { getResourceText } from "libs/ui/react/utils";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate, useLocation } from "react-router";
 import { Icon } from "libs/ui/react/components/Icon";
-import type { IconName } from "libs/ui/icons";
-import { widgets } from "../../state/resources";
+import { monitors } from "../../state/system";
 import { WidgetSettings } from "../resources/Widget/View";
 import { DesktopGlassSettings } from "../resources/Widget/DesktopGlass";
 import { AllWallpapersView } from "../resources/Wallpapers/AllView";
 import { General } from "../general/infra";
 import { Colors } from "../general/infra/Colors";
-import { Shortcuts } from "../shortcuts/infrastructure";
-import { SettingsByMonitor } from "../ByMonitor/infra";
-import { AppsConfiguration } from "../appsConfigurations/infra/infra";
+import { Shortcuts, WidgetShortcuts } from "../shortcuts/infrastructure";
 import { DeveloperTools } from "../developer/infra";
+import { Information } from "../extras/infrastructure";
 import { GlassMode } from "../../components/header/GlassMode";
-import { widgetGroups } from "./catalog";
+import { SettingsGroup, SettingsOption } from "../../components/SettingsBox";
+import { WidgetSettingsModal } from "../ByMonitor/infra/WidgetSettingsModal";
+import { WallpaperSettingsModal } from "../ByMonitor/infra/WallpaperSettingsModal";
+import { currentPage } from "./catalog";
 import cs from "./index.module.css";
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  const icons: Record<string, IconName> = {
-    glass: "TbSun",
-    colors: "TbPalette",
-    wallpapers: "TbWallpaper",
-    shortcuts: "TbKeyboard",
-    general: "TbSettings",
-    monitors: "TbDeviceDesktop",
-    applications: "TbApps",
-    developer: "TbAdjustments",
-  };
+function DisplayOverrides({ id }: { id: string }) {
+  const { t } = useTranslation();
+  if (monitors.value.length < 2 || !["weg", "fancy-toolbar", "wallpaper-manager"].includes(id)) return null;
   return (
-    <section data-section={id} className={cs.section} aria-labelledby={`section-${id}`}>
-      <div className={cs.sectionHeading}>
-        <span aria-hidden="true">
-          <Icon iconName={icons[id] || "TbSettings"} size={19} />
-        </span>
-        <h2 id={`section-${id}`}>{title}</h2>
-      </div>
-      {children}
-    </section>
+    <SettingsGroup title={t("preferences.displays")} icon="TbDevices">
+      {monitors.value.map(({ id: monitorId, name }) => {
+        const title = (name || monitorId) + " · " + t(`preferences.groups.${id}`);
+        return (
+          <SettingsOption
+            key={monitorId}
+            label={name || monitorId}
+            action={id === "wallpaper-manager"
+              ? <WallpaperSettingsModal monitorId={monitorId} title={title} />
+              : <WidgetSettingsModal widgetId={`@macui/${id}` as WidgetId} monitorId={monitorId} title={title} />}
+          />
+        );
+      })}
+    </SettingsGroup>
   );
 }
 
+function Contents({ id }: { id: string }) {
+  const { t } = useTranslation();
+  switch (id) {
+    case "appearance":
+      return (
+        <>
+          <GlassMode />
+          <Colors />
+          <div className={cs.related}>
+            <Link to="/wallpapers">
+              <Icon iconName="TbPhoto" />
+              {t("preferences.wallpapers")}
+              <Icon iconName="TbChevronRight" />
+            </Link>
+            <Link to="/dock?section=material">
+              <Icon iconName="TbDroplet" />
+              {t("desktop_glass.title")}
+              <Icon iconName="TbChevronRight" />
+            </Link>
+          </div>
+        </>
+      );
+    case "material":
+      return <DesktopGlassSettings />;
+    case "wallpapers":
+      return <AllWallpapersView />;
+    case "general":
+      return <General />;
+    case "performance":
+      return <General performance />;
+    case "developer":
+      return <DeveloperTools />;
+    case "shortcuts":
+      return <Shortcuts />;
+    case "extras":
+      return <Information />;
+    default:
+      return (
+        <>
+          <WidgetSettings widgetId={`@macui/${id}` as WidgetId} />
+          {id === "apps-menu" && <WidgetShortcuts widgetId={`@macui/${id}` as WidgetId} />}
+          <DisplayOverrides id={id} />
+        </>
+      );
+  }
+}
+
 export function Hub() {
-  const { pathname } = useLocation();
-  const { t, i18n } = useTranslation();
-  const category = pathname.slice(1);
-  const list = Object.entries(widgetGroups)
-    .filter(([, category]) => category === pathname)
-    .flatMap(([id]) => widgets.value.filter((widget) => widget.id === id));
-  const widgetSections = list.map((widget) => (
-    <section
-      key={widget.id}
-      data-section={widget.id.split("/")[1]!}
-      className={cs.section}
-      aria-label={getResourceText(widget.metadata.displayName, i18n.language)}
-    >
-      <WidgetSettings widgetId={widget.id as WidgetId} />
-    </section>
-  ));
+  const { pathname, search } = useLocation();
+  const { t } = useTranslation();
+  const page = currentPage(pathname);
+  const query = new URLSearchParams(search);
+  const legacy = query.get("section");
+  if (!page) return <Navigate to="/" replace />;
+  if (pathname === "/appearance" && (legacy === "wallpapers" || legacy === "wallpaper-manager")) {
+    return <Navigate to={"/wallpapers" + search} replace />;
+  }
+  if (pathname === "/toolbar" && legacy === "flyouts") {
+    query.delete("section");
+    return <Navigate to={{ pathname: "/notifications", search: query.toString() }} replace />;
+  }
   return (
     <div className={cs.hub}>
-      <div className={cs.intro}>
-        <h1>{t(`settings_home.${category}`)}</h1>
-        <p>{t(`settings_home.${category}_hint`)}</p>
-      </div>
-      <div className={`${cs.flow} ${category === "appearance" ? cs.appearanceFlow : ""}`} data-settings-flow>
-        {category === "appearance"
-          ? (
-            <>
-              <div className={cs.lane}>
-                <Section id="glass" title={t("mac_local.color_scheme")}>
-                  <GlassMode />
-                </Section>
-                <Section id="colors" title={t("mac_local.color_settings")}>
-                  <Colors />
-                </Section>
-                <DesktopGlassSettings />
-              </div>
-              <div className={cs.lane}>{widgetSections}</div>
-              <div className={cs.library}>
-                <Section id="wallpapers" title={t("settings_detail.wallpaper_library")}>
-                  <AllWallpapersView />
-                </Section>
-              </div>
-            </>
-          )
-          : widgetSections}
-        {category === "windows" && (
-          <Section id="shortcuts" title={t("header.labels.shortcuts")}>
-            <Shortcuts />
-          </Section>
-        )}
-        {category === "system" && (
-          <>
-            <Section id="general" title={t("header.labels.general")}>
-              <General />
-            </Section>
-            <Section id="monitors" title={t("header.labels.monitors")}>
-              <SettingsByMonitor />
-            </Section>
-            <Section id="applications" title={t("header.labels.specific_apps")}>
-              <AppsConfiguration />
-            </Section>
-            <Section id="developer" title={t("header.labels.developer")}>
-              <DeveloperTools />
-            </Section>
-          </>
-        )}
-      </div>
+      <h1>{t(`preferences.${page.key}`)}</h1>
+      {page.groups.map((id) => (
+        <section
+          key={id}
+          data-section={id}
+          data-settings-flow
+          className={cs.flow}
+          aria-label={page.groups.length > 1 ? t(`preferences.groups.${id}`) : t(`preferences.${page.key}`)}
+        >
+          {["performance", "developer", "wallpapers", "shortcuts"].includes(id) && (
+            <h2 className={cs.groupTitle}>{t(`preferences.groups.${id}`)}</h2>
+          )}
+          <Contents id={id} />
+        </section>
+      ))}
     </div>
   );
 }

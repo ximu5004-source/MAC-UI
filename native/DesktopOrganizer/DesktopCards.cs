@@ -180,8 +180,7 @@ namespace MacUI.Desktop.Native
         private void AddWeather()
         {
             DockPanel header;
-            var sky = new LinearGradientBrush(Color.FromArgb(239, 68, 114, 151), Color.FromArgb(249, 28, 57, 88), 72);
-            var card = Card("weather", sky, Brushes.White, out header);
+            var card = Card("weather", Glass.Sky, Brushes.White, out header);
             var change = ActionButton("⌕", T("choose_city"), ChooseCity);
             change.Foreground = Brushes.White; DockPanel.SetDock(change, Dock.Right); header.Children.Add(change);
             string city = Json.Text(Data, "city");
@@ -216,7 +215,7 @@ namespace MacUI.Desktop.Native
         private void AddClock()
         {
             DockPanel header;
-            var card = Card("clock", Glass.Brush(242, 237, 244, 248), Glass.Ink, out header);
+            var card = Card("clock", Glass.Clock, Glass.Ink, out header);
             clockTime = Glass.Label("", 34); clockTime.FontWeight = FontWeights.SemiBold;
             clockDate = Glass.Label("", 12);
             dayProgress = new ProgressBar { Height = 4, Maximum = 24, Foreground = Glass.Accent,
@@ -267,6 +266,7 @@ namespace MacUI.Desktop.Native
                 Data["city"] = place.Label; Data["lat"] = place.Latitude; Data["lon"] = place.Longitude;
                 Data.Remove("forecast"); nextAttempt = DateTime.MinValue; failedLocation = null; Model.Save();
             });
+            dialog.Loaded += delegate { field.Focus(); };
             dialog.Closed += delegate { finished = true; }; dialog.ShowDialog();
         }
         private List<Dictionary<string, object>> Tasks()
@@ -274,7 +274,7 @@ namespace MacUI.Desktop.Native
         private void AddTasks()
         {
             DockPanel header;
-            var card = Card("tasks", Glass.Brush(239, 241, 246, 252), Glass.Ink, out header);
+            var card = Card("tasks", Glass.Tasks, Glass.Ink, out header);
             var add = ActionButton("+", T("new_task"), NewTask); DockPanel.SetDock(add, Dock.Right); header.Children.Add(add);
             var items = Tasks();
             if (items.Count == 0) { card.Children.Add(Glass.Label(T("no_tasks"), 12)); return; }
@@ -312,7 +312,7 @@ namespace MacUI.Desktop.Native
         private void AddCalendar()
         {
             DockPanel header;
-            var card = Card("calendar", Glass.Brush(241, 249, 245, 241), Glass.Ink, out header);
+            var card = Card("calendar", Glass.Calendar, Glass.Ink, out header);
             var culture = CultureInfo.GetCultureInfo(Model.Text.Language);
             var today = DateTime.Today;
             var date = Glass.Label(today.ToString("D", culture), 17); date.FontWeight = FontWeights.SemiBold;

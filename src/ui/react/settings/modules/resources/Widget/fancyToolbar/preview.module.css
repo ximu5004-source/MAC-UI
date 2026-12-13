@@ -5,6 +5,9 @@
   border-radius: 18px;
   background: radial-gradient(ellipse at 85% 100%, #d4d9f9, transparent 60%), linear-gradient(130deg, #eaf2ff, #d9e9fb);
 }
+:global(html[data-color-scheme="dark"]) .preview { background: linear-gradient(135deg,#1b2b42,#444c74); }
+:global(html[data-color-scheme="dark"]) .preview :is(.bar,.window) { background: #222a3edd; color: #e4ecff; }
+:global(html[data-color-scheme="dark"]) .preview .caption { color: #dfe9ff; }
 .caption {
   position: absolute;
   right: 18px;

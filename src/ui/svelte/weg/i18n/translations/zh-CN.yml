@@ -26,6 +26,8 @@ show_desktop:
 start:
   label: 开始菜单
 taskbar_menu:
+  open_menu: 打开 Dock 菜单
+  menu_hint: Dock 菜单 · 也可按住 Shift 右键单击任意图标
   add_folder: "映射文件夹…"
   folder_failed: "无法打开文件夹"
   open_folder: "在资源管理器中打开"

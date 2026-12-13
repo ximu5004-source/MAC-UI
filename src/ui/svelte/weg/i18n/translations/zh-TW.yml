@@ -26,6 +26,8 @@ show_desktop:
 start:
   label: 開始選單
 taskbar_menu:
+  open_menu: 開啟 Dock 選單
+  menu_hint: Dock 選單 · 也可按住 Shift 並以滑鼠右鍵按一下任一圖示
   add_folder: "對應資料夾…"
   folder_failed: "無法開啟資料夾"
   open_folder: "在檔案總管中開啟"

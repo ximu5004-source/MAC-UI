@@ -164,6 +164,23 @@ mod weg_animation_tests {
         assert_eq!(settings.size, 48);
         let json = serde_json::to_value(&settings).unwrap();
         assert_eq!(json["windowAnimation"], "Genie");
+        assert_eq!(json["hoverMagnification"], 144);
+        assert_eq!(json["hoverRange"], 216);
+        assert_eq!(json["hoverDuration"], 120);
+        assert_eq!(json["launchBounceHeight"], 62);
+    }
+
+    #[test]
+    fn dock_motion_survives_a_settings_round_trip() {
+        let input = serde_json::json!({
+            "hoverMagnification": 168, "hoverRange": 300,
+            "hoverDuration": 260, "launchBounceHeight": 0
+        });
+        let settings: MacUiWegSettings = serde_json::from_value(input.clone()).unwrap();
+        let saved = serde_json::to_value(&settings).unwrap();
+        for (key, value) in input.as_object().unwrap() {
+            assert_eq!(saved[key], *value);
+        }
     }
 
     #[test]
@@ -220,6 +237,14 @@ pub struct MacUiWegSettings {
     pub padding: u32,
     /// space between items in px
     pub space_between_items: u32,
+    /// Maximum icon size on hover, as a percentage of its resting size.
+    pub hover_magnification: u32,
+    /// Distance from the pointer affected by magnification, in percent of icon size.
+    pub hover_range: u32,
+    /// Time in milliseconds for the icons to follow pointer movement.
+    pub hover_duration: u32,
+    /// Launch bounce height as a percentage of icon size. Zero disables bouncing.
+    pub launch_bounce_height: u32,
     /// delay to show the toolbar on Mouse Hover in milliseconds
     pub delay_to_show: u32,
     /// delay to hide the toolbar on Mouse Leave in milliseconds
@@ -248,6 +273,10 @@ impl Default for MacUiWegSettings {
             margin: 8,
             padding: 8,
             space_between_items: 8,
+            hover_magnification: 144,
+            hover_range: 216,
+            hover_duration: 120,
+            launch_bounce_height: 62,
             delay_to_show: 100,
             delay_to_hide: 800,
             show_end_task: false,

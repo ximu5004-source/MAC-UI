@@ -80,17 +80,34 @@ namespace MacUI.Desktop.Native
         private readonly FrameworkElement view;
         private readonly HwndSource host, content;
         private readonly IntPtr foreground;
-        private readonly Compositor compositor;
+        [ThreadStatic] private static Compositor compositor;
+        [ThreadStatic] private static CompositionEffectFactory factory;
+        [ThreadStatic] private static int activeSurfaces;
         private readonly DesktopWindowTarget target;
         private readonly SpriteVisual surface;
         private readonly CompositionEffectBrush brush;
         private readonly CompositionRoundedRectangleGeometry shape;
         private readonly CompositionGeometricClip clip;
         private readonly CompositionBackdropBrush backdrop;
-        private readonly CompositionEffectFactory factory;
         private Vector2 clippedSize;
         private double clippedScale;
-        private bool disposed;
+        private bool disposed, visible;
+        internal static void ApplyBlur(Window window, ref NativeGlass glass, int percentage)
+        {
+            if (percentage > 0)
+            {
+                if (glass == null) glass = new NativeGlass(window);
+                glass.SetBlur(percentage);
+            }
+            else if (glass != null)
+            {
+                var foreground = glass.foreground;
+                glass.Dispose();
+                glass = null;
+                // The WPF frame clips itself as the window changes size.
+                SetWindowRgn(foreground, IntPtr.Zero, true);
+            }
+        }
         internal NativeGlass(Window window) : this(window, HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)) { }
         internal NativeGlass(FrameworkElement view, HwndSource source)
         {
@@ -114,13 +131,14 @@ namespace MacUI.Desktop.Native
             Win32.Check(Win32.DwmSetWindowAttribute(hwnd, 17, ref enabled, 4));
             Win32.Check(Win32.DwmSetWindowAttribute(hwnd, 2, ref nonClient, 4));
             Win32.Check(Win32.DwmSetWindowAttribute(hwnd, 33, ref corner, 4));
-            compositor = new Compositor();
-            factory = compositor.CreateEffectFactory(new BackdropBlur { Name = "Glass", Source = new CompositionEffectSourceParameter("Desktop"), Amount = 14 }, new[] { "Glass.BlurAmount" });
+            if (compositor == null) compositor = new Compositor();
+            if (factory == null) factory = compositor.CreateEffectFactory(new BackdropBlur { Name = "Glass", Source = new CompositionEffectSourceParameter("Desktop"), Amount = 14 }, new[] { "Glass.BlurAmount" });
             brush = factory.CreateBrush(); backdrop = compositor.CreateHostBackdropBrush(); brush.SetSourceParameter("Desktop", backdrop);
             target = ((ICompositorDesktopInterop)(object)compositor).CreateDesktopWindowTarget(hwnd, false);
             surface = compositor.CreateSpriteVisual(); surface.Brush = brush;
             shape = compositor.CreateRoundedRectangleGeometry(); clip = compositor.CreateGeometricClip(shape); surface.Clip = clip;
             target.Root = surface;
+            activeSurfaces++;
             content.AddHook(WindowMessage);
             view.SizeChanged += Resized; view.IsVisibleChanged += VisibilityChanged; Update();
         }
@@ -133,26 +151,35 @@ namespace MacUI.Desktop.Native
         {
             var scale = GetDpiForWindow(foreground) / 96.0;
             Win32.RECT rect; Win32.GetWindowRect(foreground, out rect);
-            surface.Size = new Vector2(Math.Max(0, rect.Right - rect.Left), Math.Max(0, rect.Bottom - rect.Top));
-            shape.Size = surface.Size; shape.CornerRadius = new Vector2((float)(22 * scale));
-            if (clippedSize != surface.Size || clippedScale != scale)
+            var size = new Vector2(Math.Max(0, rect.Right - rect.Left), Math.Max(0, rect.Bottom - rect.Top));
+            if (clippedSize != size || clippedScale != scale)
             {
-                clippedSize = surface.Size; clippedScale = scale;
+                clippedSize = size; clippedScale = scale;
+                surface.Size = size; shape.Size = size; shape.CornerRadius = new Vector2((float)(22 * scale));
                 foreach (var hwnd in new[] { foreground, host.Handle })
                 {
                     IntPtr region = CreateRoundRectRgn(0, 0, (int)surface.Size.X + 1, (int)surface.Size.Y + 1, (int)Math.Round(44 * scale), (int)Math.Round(44 * scale));
                     if (SetWindowRgn(hwnd, region, true) == 0) { Win32.DeleteObject(region); throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()); }
                 }
             }
-            Win32.SetWindowPos(host.Handle, foreground, rect.Left, rect.Top, (int)surface.Size.X, (int)surface.Size.Y, 0x10);
-            Win32.ShowWindowAsync(host.Handle, view.IsVisible ? 4 : 0);
+            Win32.SetWindowPos(host.Handle, foreground, rect.Left, rect.Top, (int)size.X, (int)size.Y, 0x10);
+            if (view.IsVisible != visible)
+            {
+                visible = view.IsVisible;
+                Win32.ShowWindowAsync(host.Handle, visible ? 4 : 0);
+            }
         }
         public void Dispose()
         {
             if (disposed) return;
             disposed = true;
             view.SizeChanged -= Resized; view.IsVisibleChanged -= VisibilityChanged; content.RemoveHook(WindowMessage);
-            target.Dispose(); surface.Dispose(); clip.Dispose(); shape.Dispose(); brush.Dispose(); factory.Dispose(); backdrop.Dispose(); compositor.Dispose();
+            target.Dispose(); surface.Dispose(); clip.Dispose(); shape.Dispose(); brush.Dispose(); backdrop.Dispose();
+            if (--activeSurfaces == 0)
+            {
+                factory.Dispose(); factory = null;
+                compositor.Dispose(); compositor = null;
+            }
             Hosts.Remove(host.Handle);
             host.Dispose();
         }

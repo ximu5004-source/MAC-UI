@@ -10,7 +10,7 @@ use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 /// Public key for bundled resource signature verification.
-const MINISIGN_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJGNkUzODBCMURFQzE3NEMKUldSTUYrd2RDemh1TDRiQXUyakJLUHU3K0kveHFtUmZHRzlKRlBabmpWa0YxaW05eGlaVkVhOWIK";
+const MINISIGN_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJGNkMyOUZDREJENzA4QTQKUldTa0NOZmIvQ2xzdjhPdDNIL2NpdFprbmFkRjM3eWNWN1Y1RGUzamlnWTJEUk1TbFFvYWI3NU0K";
 
 pub async fn ensure_bundle_files_integrity(app: &tauri::AppHandle) -> Result<()> {
     log::trace!("Validating bundle files integrity");

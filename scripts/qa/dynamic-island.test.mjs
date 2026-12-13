@@ -27,6 +27,14 @@ try {
   });
   const toolbar = "http://island.localhost/svelte/fancy-toolbar/index.html?island";
   const popup = "http://island.localhost/svelte/dynamic-island/index.html";
+  const islandMetadata = await fs.readFile("src/static/widgets/dynamic-island/metadata.yml", "utf8");
+  assert.match(islandMetadata, /^lazy: false\s*$/m);
+  async function preloadIsland() {
+    await page.goto(popup);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-widget-ready"));
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-widget-hidden")), true);
+    assert.equal(await page.evaluate(() => window.islandFixturePlacement), undefined);
+  }
   await page.goto(toolbar);
   const pill = page.locator(".dynamic-island");
   const black = surface => surface.evaluate(el => {
@@ -51,9 +59,10 @@ try {
   await page.waitForFunction(() => document.querySelector("#fixture-status").textContent.includes("shelfPaths"));
   const dropSource = JSON.parse((await page.locator("#fixture-status").textContent()).split("trigger_widget ")[1]).payload;
   assert.equal(dropSource.customArgs.__macuiPopupToggleSource, undefined);
-  await page.goto(popup);
+  await preloadIsland();
   await page.locator(".track").getByText("Evening Light", { exact: true }).waitFor();
   await page.evaluate(args => window.openIslandFixture(args), clickSource);
+  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-widget-hidden")), false);
   const dialog = page.getByRole("dialog");
   for (const colorScheme of ["light","dark"]) {
     await page.emulateMedia({ colorScheme });
@@ -81,7 +90,8 @@ try {
   const paused = await pomodoro.getByRole("timer").getAttribute("aria-label");
   await page.goto(toolbar);
   await page.waitForFunction(text => document.querySelector(".dynamic-island")?.textContent.includes(text), paused);
-  await page.goto(popup);
+  await preloadIsland();
+  await page.evaluate(args => window.openIslandFixture(args), clickSource);
   await page.getByRole("button", { name: "继续" }).click();
   await pomodoro.getByRole("button", { name: "暂停" }).waitFor();
   if (process.env.MACUI_QA_OUTPUT) {
@@ -130,7 +140,7 @@ try {
   const hover = JSON.parse((await page.locator("#fixture-status").textContent()).split("trigger_widget ")[1]).payload;
   assert.ok(hover.customArgs.hoverAnchor.right > hover.customArgs.hoverAnchor.left);
   assert.equal(hover.customArgs.__macuiPopupToggleSource, undefined);
-  await page.goto(popup);
+  await preloadIsland();
   await page.getByRole("button", { name: "番茄钟", exact: true }).waitFor();
   await page.evaluate(args => window.openIslandFixture(args), hover);
   const prepared = await page.evaluate(() => window.islandFixturePlacement);
@@ -187,7 +197,8 @@ try {
   const readsWhenHidden = await page.evaluate(() => window.fixtureGpuReads);
   await page.waitForTimeout(1250);
   assert.equal(await page.evaluate(() => window.fixtureGpuReads), readsWhenHidden);
-  await page.reload();
+  await preloadIsland();
+  await page.evaluate(args => window.openIslandFixture(args), clickSource);
   await page.getByRole("button", { name: "日历", exact: true }).click();
   assert.equal(await page.locator(".countdown strong").textContent(), countdown);
   await page.getByRole("button", { name: "清除倒数日" }).click();
@@ -218,7 +229,8 @@ try {
   await click("清除未固定项");
   await page.getByRole("button",{name:"放入中转站"}).waitFor({state:"detached",timeout:5000});
   assert.equal(await page.getByText("评审记录",{exact:true}).count(),1);
-  await page.reload();
+  await preloadIsland();
+  await page.evaluate(args => window.openIslandFixture(args), clickSource);
   await click("文件中转站");
   await click("全部复制（2）");
   await page.getByRole("button", {name:"移出中转站"}).first().click();
@@ -317,6 +329,134 @@ try {
   });
   await page.locator('.folder[data-view="fan"]').waitFor({timeout:5000});
   await checkMaterial(false);
+  const folderPath = "C:\\Fixture\\渲染图";
+  const previewSelections = [
+    { options: { sort: "modified", display: "folder", view: "list" }, view: "list", first: "冰晶效果测试长文件名_第88张.png" },
+    { options: { sort: "name", display: "stack", view: "fan" }, view: "fan", first: "冰晶效果测试长文件名_第1张.png" },
+    { options: { sort: "modified", display: "folder", view: "grid" }, view: "grid", first: "冰晶效果测试长文件名_第88张.png" },
+    { options: { sort: "name", display: "stack", view: "auto" }, view: "grid", first: "冰晶效果测试长文件名_第1张.png" },
+  ];
+  for (const selection of previewSelections) {
+    const storedOptions = await page.evaluate(async ({ path, options }) => {
+      const stored = {
+        sort: options.sort === "name" ? "modified" : "name",
+        display: options.display === "folder" ? "stack" : "folder",
+        view: options.view === "auto" ? "list" : "auto",
+      };
+      for (const [option, value] of Object.entries(stored)) {
+        localStorage.setItem(`macui.dock.${option}.${path.toLowerCase()}`, value);
+      }
+      await window.openIslandFixture({
+        customArgs: { folderPath: path, position: "Bottom", folderOptions: options },
+      });
+      return Object.fromEntries(Object.keys(stored).map(option => [
+        option, localStorage.getItem(`macui.dock.${option}.${path.toLowerCase()}`),
+      ]));
+    }, { path: folderPath, options: selection.options });
+    for (const option of ["sort", "display", "view"]) {
+      assert.notEqual(storedOptions[option], selection.options[option], `${option} should disagree with localStorage`);
+    }
+    assert.deepEqual(await page.evaluate(() => window.islandFixturePlacement.customArgs.folderOptions), selection.options);
+    await page.waitForFunction(({ view, first }) => {
+      const panel = document.querySelector("section.folder");
+      return panel?.getAttribute("data-view") === view
+        && panel.querySelector(".file .name")?.textContent === first;
+    }, { view: selection.view, first: selection.first }, { timeout: 5000 });
+    assert.equal(await folder.getAttribute("data-view"), selection.view);
+    assert.equal(await folder.locator(".files").getAttribute("aria-label"), "88 项");
+  }
+  const manualFan = { sort: "name", display: "stack", view: "fan" };
+  for (const side of ["Left", "Right"]) {
+    await page.evaluate(({ path, side, options }) => window.openIslandFixture({
+      customArgs: { folderPath: path, position: side, folderOptions: options },
+    }), { path: folderPath, side, options: manualFan });
+    await page.waitForFunction(side => {
+      const panel = document.querySelector("section.folder");
+      return panel?.getAttribute("data-side") === side
+        && panel.getAttribute("data-view") === "fan"
+        && panel.querySelectorAll(".file:not(.explorer)").length >= 8;
+    }, side, { timeout: 5000 });
+    await folder.evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(animation => animation.finished)));
+    const layout = await folder.evaluate(node => ({
+      side: node.dataset.side,
+      view: node.dataset.view,
+      rows: [...node.querySelectorAll(".files > .file:not(.explorer)")].slice(0, 8).map(file => {
+        const art = file.querySelector(".art").getBoundingClientRect();
+        const name = file.querySelector(".name").getBoundingClientRect();
+        return { artLeft: art.left, artRight: art.right, nameLeft: name.left, nameRight: name.right };
+      }),
+    }));
+    assert.equal(layout.view, "fan");
+    assert.equal(layout.side, side);
+    assert.ok(layout.rows.length >= 4, `${side} fan should render several layers`);
+    if (side === "Left") {
+      assert.ok(layout.rows[0].artRight <= layout.rows[0].nameLeft, "Left fan icons sit to the left of their labels");
+      assert.ok(layout.rows.slice(1, 5).every((row, i) => row.artLeft > layout.rows[i].artLeft),
+        "Left fan layers move inward to the right");
+    } else {
+      assert.ok(layout.rows[0].nameRight <= layout.rows[0].artLeft, "Right fan icons sit to the right of their labels");
+      assert.ok(layout.rows.slice(1, 5).every((row, i) => row.artLeft < layout.rows[i].artLeft),
+        "Right fan layers move inward to the left");
+    }
+  }
+  await page.evaluate(({ path, options }) => window.openIslandFixture({
+    customArgs: { folderPath: path, position: "Bottom", folderOptions: options },
+  }), { path: folderPath, options: manualFan });
+  await page.waitForFunction(() => {
+    const panel = document.querySelector("section.folder");
+    return panel?.getAttribute("data-side") === "Bottom"
+      && panel.getAttribute("data-view") === "fan"
+      && panel.querySelectorAll(".file:not(.explorer)").length === 48;
+  }, null, { timeout: 5000 });
+  const fanFiles = folder.locator(".files");
+  const fanBounds = await fanFiles.boundingBox();
+  const visibleFan = () => fanFiles.evaluate(list => {
+    const bounds = list.getBoundingClientRect();
+    const rows = [...list.querySelectorAll(".file")].map(item => {
+      const art = item.querySelector(".art").getBoundingClientRect();
+      return { label: item.title, x: art.left, top: art.top - bounds.top, bottom: art.bottom - bounds.top };
+    }).filter(item => item.bottom > 0 && item.top < bounds.height);
+    return { rows, height: bounds.height, scrollbar: getComputedStyle(list).scrollbarWidth };
+  });
+  const checkFan = async () => {
+    await page.waitForFunction(() => {
+      const list = document.querySelector(".folder .files");
+      return !list.getAnimations({ subtree: true }).some(animation => animation.playState === "running") &&
+        Math.abs(list.scrollTop % list.querySelector(".file").offsetHeight) < 0.5;
+    }, null, { timeout: 4000 });
+    const { rows, height, scrollbar } = await visibleFan();
+    assert.equal(scrollbar, "none");
+    assert.ok(rows.length >= 5 && rows.every(row => row.top >= 0 && row.bottom <= height), "Every icon fits inside the fan");
+    assert.ok(rows.slice(1).every((row, i) => row.x > rows[i].x), "Visible rows follow the curve");
+    return rows;
+  };
+  const firstFan = await checkFan();
+  assert.equal(firstFan[0].label, "冰晶效果测试长文件名_第1张.png");
+  await capture(folder, "fan-start");
+  await page.mouse.move(fanBounds.x + fanBounds.width / 2, fanBounds.y + fanBounds.height / 2);
+  await page.mouse.wheel(0, -172);
+  await page.waitForFunction(() => document.querySelector(".folder .files").scrollTop < -1);
+  const scrolledFan = await checkFan();
+  assert.notEqual(scrolledFan[0].label, firstFan[0].label);
+  assert.deepEqual(scrolledFan.map(row => row.x), firstFan.map(row => row.x));
+  await capture(folder, "fan-scrolled");
+  for (let pass = 0; pass < 8; pass++) {
+    if (await folder.locator(".file:not(.explorer)").count() === 88) break;
+    await page.mouse.wheel(0, -1200);
+    await page.waitForTimeout(100);
+  }
+  await page.waitForFunction(() => document.querySelectorAll(".folder .files .file:not(.explorer)").length === 88,
+    null, { timeout: 5000 });
+  assert.equal(await folder.locator('.file[aria-label="冰晶效果测试长文件名_第88张.png"]').count(), 1,
+    "scrolling upward in a Bottom fan should load the last entry");
+  await fanFiles.evaluate(list => { list.scrollTop = -list.scrollHeight; });
+  await page.waitForFunction(() => {
+    const list = document.querySelector(".folder .files");
+    return Math.abs(list.scrollTop) + list.clientHeight >= list.scrollHeight - 1;
+  }, null, { timeout: 4000 });
+  const lastFan = await checkFan();
+  assert.equal(lastFan.at(-2).label, "冰晶效果测试长文件名_第88张.png");
+  await capture(folder, "fan-end");
   console.log("PASS clipboard, file shelf, folder fan/grid/list, navigation, search, scroll and persistence.");
   await page.goto(toolbar + "&empty");
   await page.waitForFunction(() => /\d{1,2}:\d{2}/.test(document.querySelector(".dynamic-island")?.textContent));

@@ -2,6 +2,7 @@ import { invoke, MacUiCommand, Widget } from "@macui/lib";
 import type { ContextMenu, ContextMenuCallbackPayload, ContextMenuItem } from "@macui/lib/types";
 import type { SwItem } from "./types.ts";
 import { folderChoices, folderOptions, optionsChanged, saveFolderOption } from "./folderOptions";
+import { isFixedItem } from "./fixedItems";
 import { dockStateActions, HARDCODED_SEPARATOR_LEFT, HARDCODED_SEPARATOR_RIGHT } from "./state/items.svelte.ts";
 
 const identifier = crypto.randomUUID();
@@ -65,6 +66,8 @@ export function getMenuForItem(t: (key: string) => string, item: SwItem): Contex
       { type: "Item", key: "remove", label: t("taskbar_menu.unmap_folder"), icon: "RiUnpinLine", callbackEvent: onItemMenuClick },
     ] };
   }
+
+  if (isFixedItem(item)) return { identifier, items: [] };
 
   if (item.type === "Media" || item.type === "Plugin") {
     const items: ContextMenuItem[] = [

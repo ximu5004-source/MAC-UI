@@ -1,4 +1,5 @@
 pub mod hook;
+pub(super) mod panels;
 pub mod wallpaper_contrast;
 
 use crate::{error::Result, state::application::FULL_STATE, windows_api::monitor::Monitor};

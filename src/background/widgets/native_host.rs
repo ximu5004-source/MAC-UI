@@ -178,6 +178,10 @@ impl NativeWidgetHost {
             ])
             .arg(MACUI_COMMON.app_data_dir().join("data/macui-desktop-shell"))
             .args(["--locale", settings["locale"].as_str().unwrap_or("en")])
+            .args([
+                "--appearance",
+                settings["appearanceMode"].as_str().unwrap_or("light"),
+            ])
             .args(["--toolbar", &settings["toolbar"].to_string()]);
         if settings["contrast"] == true {
             command.arg("--contrast");
@@ -280,7 +284,19 @@ pub fn reconcile(enabled: bool) -> Result<()> {
     });
     let state = FULL_STATE.load();
     let settings = serde_json::to_value(&state.settings)?;
-    HOST.sender.send(Message::Reconcile { enabled, settings: json!({"type":"settings", "locale":state.locale(), "contrast":settings["byWidget"]["@macui/settings"]["colorScheme"] == "dark", "toolbar":settings["byWidget"]["@macui/fancy-toolbar"]}) }).map_err(|error| format!("{error}"))?;
+    let preferences = &settings["byWidget"]["@macui/settings"];
+    HOST.sender
+        .send(Message::Reconcile {
+            enabled,
+            settings: json!({
+                "type": "settings",
+                "locale": state.locale(),
+                "appearanceMode": preferences["appearanceMode"].as_str().unwrap_or("light"),
+                "contrast": preferences["colorScheme"] == "dark",
+                "toolbar": settings["byWidget"]["@macui/fancy-toolbar"],
+            }),
+        })
+        .map_err(|error| format!("{error}"))?;
     Ok(())
 }
 pub fn stop() -> Result<()> {

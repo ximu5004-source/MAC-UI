@@ -1,43 +1,43 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("settings no longer mount theme, icon pack or resource selection", () => {
+test("the sidebar offers wallpaper, notification and appearance pages", () => {
   const routing = source("../../router.tsx");
-  assert.doesNotMatch(routing, /ResourcesView|ThemeView|IconPacksView|PluginsView|WidgetsView/);
-  assert.match(routing, /RoutePath\.Wallpapers\} Component=\{AllWallpapersView\}/);
+  const hub = source("./index.tsx");
+  const catalog = source("./catalog.ts");
+  assert.match(catalog, /route: "\/wallpapers".*groups: \["wallpaper-manager", "wallpapers"\]/);
+  assert.match(catalog, /route: "\/notifications".*"flyouts"/);
+  assert.match(hub, /page\.groups\.map\(/);
+  assert.match(hub, /case "wallpapers":\s+return <AllWallpapersView/);
+  assert.match(hub, /case "material":\s+return <DesktopGlassSettings/);
   assert.match(routing, /path="theme" element=\{<Navigate to="\/appearance" replace/);
-  assert.match(routing, /path="resources\/\*" element=\{<Navigate to="\/appearance" replace/);
-  assert.equal(existsSync(new URL("../resources/Theme/View.tsx", import.meta.url)), false);
-  assert.equal(existsSync(new URL("../resources/IconPacks.tsx", import.meta.url)), false);
+  assert.match(routing, /path="resources\/\*" element=\{<Navigate to="\/wallpapers\?section=wallpapers" replace/);
 });
 
-test("hubs and search expose glass and wallpapers, not removed settings", () => {
+test("navigation and search only include current settings", () => {
   const hub = source("./index.tsx");
   const catalog = source("./catalog.ts");
   const resources = source("../../state/resources.ts");
-  assert.match(hub, /section === "appearance" && <DesktopGlassSettings \/>/);
-  assert.match(hub, /"\/wallpapers"/);
-  assert.doesNotMatch(hub + catalog, /["`]\/resources|["`]\/theme\?|themes\.value|iconPacks\.value/);
+  assert.doesNotMatch(hub + catalog, /AppsConfiguration|SettingsByMonitor|apps_configurations|themes\.value|iconPacks\.value/);
   assert.doesNotMatch(resources, /StateGetThemes|StateThemesChanged|StateGetIconPacks|StateIconPacksChanged/);
-  assert.match(catalog, /\^theme\$\|\^icon_pack\$/);
-  assert.match(catalog, /widgets\.value\.filter\(\(w\) => !w\.hidden\)/);
+  assert.match(catalog, /"\/specific_apps": "\/system"/);
+  assert.match(catalog, /"\/monitors": "\/system"/);
+  assert.match(catalog, /!w\.hidden \|\| widgetGroups\[w\.id\]/);
 });
 
-test("both glass finishes keep the light palette and persist through the existing preference", () => {
+test("appearance and contrast can be selected independently without changing the Windows theme", () => {
   const mode = source("../../state/colorScheme.ts");
   const app = source("../../app.tsx");
-  const controls = source("../../components/header/index.tsx");
-  assert.match(mode, /SETTINGS_WIDGET = "@macui\/settings"/);
-  assert.match(mode, /colorScheme === "dark" \? "dark" : "light"/);
-  assert.doesNotMatch(mode + app, /prefers-color-scheme|useDarkMode|SystemSetDarkMode/);
-  assert.match(mode, /dataset\.glassContrast = mode === "dark" \? "enhanced" : "original"/);
-  assert.doesNotMatch(app, /darkAlgorithm/);
-  const shared = source("../../../../../../libs/core/src/state/widget/color_scheme.ts");
-  assert.match(shared, /root\.style\.colorScheme = "light"/);
+  const controls = source("../../components/header/GlassMode.tsx");
+  assert.match(mode, /"light" \| "dark" \| "auto"/);
+  assert.match(mode, /prefers-color-scheme: dark/);
+  assert.match(mode, /appearanceMode\.value === "auto" \? systemDark\.value/);
+  assert.match(mode, /dataset\.glassContrast = enhancedContrast\.value/);
   assert.match(mode, /\.\.\.settings\.value\.byWidget\[SETTINGS_WIDGET\]/);
-  assert.match(mode, /colorScheme: mode/);
-  assert.match(controls, /setColorScheme\(mode\)/);
+  assert.match(app, /dark \? theme\.darkAlgorithm : theme\.defaultAlgorithm/);
+  assert.match(controls, /change\(\{ appearanceMode: mode \}\)/);
+  assert.doesNotMatch(mode + controls, /SystemSetDarkMode/);
 });

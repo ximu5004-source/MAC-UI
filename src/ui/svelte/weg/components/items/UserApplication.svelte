@@ -4,6 +4,7 @@
   import { interactables, getWindowsForItem } from "../../state/windows.svelte.ts";
   import UserApplicationItem from "./UserApplicationItem.svelte";
   import { launchMotion } from "../../state/launch.svelte.ts";
+  import { isFixedItem } from "../../fixedItems";
 
   interface Props {
     item: AppOrFileWegItem;
@@ -14,7 +15,7 @@
 
   const windows = $derived(getWindowsForItem(item, interactables.value));
   const settings = $derived(settingsState.value as any);
-  const showAsSeparatedItems = $derived(settings?.splitWindows);
+  const showAsSeparatedItems = $derived(settings?.splitWindows && !isFixedItem(item));
   $effect(() => { if (!isOverlay) launchMotion.observe(item.id, windows); });
 </script>
 

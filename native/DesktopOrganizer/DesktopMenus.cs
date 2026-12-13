@@ -17,7 +17,10 @@ namespace MacUI.Desktop.Native
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = System.Windows.Media.Brushes.Transparent, Foreground = Glass.Ink, FontFamily = owner.FontFamily, FontSize = 13 };
             GlassControls.Apply(dialog);
             NativeGlass frost = null;
-            dialog.SourceInitialized += delegate { frost = new NativeGlass(dialog); };
+            dialog.Loaded += delegate {
+                var source = PresentationSource.FromVisual(dialog) as HwndSource;
+                if (source != null && !source.IsDisposed && frost == null) frost = new NativeGlass(dialog, source);
+            };
             dialog.Closed += delegate { if (frost != null) frost.Dispose(); };
             var layout = new StackPanel { Margin = new Thickness(22) };
             var heading = Glass.Label(title, 20); heading.FontWeight = FontWeights.SemiBold; heading.Margin = new Thickness(0, 0, 0, 18); layout.Children.Add(heading);
@@ -34,7 +37,8 @@ namespace MacUI.Desktop.Native
         internal static TextBox Field(Panel panel, string label, string value)
         {
             var caption = Glass.Label(label); caption.Margin = new Thickness(0, 12, 0, 6); panel.Children.Add(caption);
-            var field = new TextBox { Text = value, Padding = new Thickness(10, 7, 10, 7), BorderThickness = new Thickness(0), Background = Glass.Brush(210, 255, 255, 255) };
+            var field = new TextBox { Text = value, Padding = new Thickness(10, 7, 10, 7), BorderThickness = new Thickness(0),
+                Foreground = Glass.Ink, CaretBrush = Glass.Ink, Background = Glass.Input };
             System.Windows.Automation.AutomationProperties.SetName(field, label); panel.Children.Add(field); return field;
         }
         internal static string Text(Window owner, string title, string value, Localizer text)
@@ -94,7 +98,12 @@ namespace MacUI.Desktop.Native
             menu.Items.Add(Glass.Item(Model.T("menu.new_folder"), delegate { NewFile(window, true); }, !window.Group.Query));
             var create = new MenuItem { Header = Model.T("menu.new_file"), IsEnabled = !window.Group.Query };
             create.Items.Add(Glass.Item(Model.T("file_types.text"), delegate { NewFile(window, false); }));
-            menu.Items.Add(create); LoadTemplates(create, window);
+            menu.Items.Add(create);
+            bool loadingTemplates = false;
+            create.SubmenuOpened += delegate {
+                if (loadingTemplates) return;
+                loadingTemplates = true; LoadTemplates(create, window);
+            };
             menu.Items.Add(new Separator());
             var sort = new MenuItem { Header = Model.T("sort.label") };
             foreach (var mode in new[] { "name", "type", "modified", "size", "time-grouped", "manual" })
@@ -176,7 +185,6 @@ namespace MacUI.Desktop.Native
             var size = new Size(created.Width, created.Height);
             var point = PlaceBox(created, new Point((rect.Left - created.Monitor.Work.Left) / created.Monitor.Scale, (rect.Top - created.Monitor.Work.Top) / created.Monitor.Scale), size);
             created.Place(point, size); Model.SaveGeometry(id, created.Monitor.Id, point, size);
-            created.Activate();
         }
         private void MapFolder(DesktopWindow owner)
         {
@@ -207,10 +215,11 @@ namespace MacUI.Desktop.Native
             var folder = Dialogs.Field(panel, Model.T("boxes.folder"), existing == null ? "" : Json.Text(existing, "folder"));
             panel.Children.Add(Glass.Button(Model.T("boxes.choose_folder"), delegate {
                 using (var picker = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = folder.Text, Description = Model.T("boxes.folder") })
-                    if (picker.ShowDialog(new NativeOwner(owner.Handle)) == System.Windows.Forms.DialogResult.OK) folder.Text = picker.SelectedPath;
+                    if (picker.ShowDialog(new NativeOwner(new WindowInteropHelper(Window.GetWindow(folder)).Handle)) == System.Windows.Forms.DialogResult.OK) folder.Text = picker.SelectedPath;
             }));
-            var monitor = new ComboBox { ItemsSource = monitors.Select(m => m.Id).ToArray(), SelectedItem = owner.Monitor.Id, Margin = new Thickness(0, 10, 0, 0) };
-            panel.Children.Add(Glass.Label(Model.T("boxes.monitor"))); panel.Children.Add(monitor);
+            var monitor = new ListBox { ItemsSource = monitors.Select(m => m.Id).ToArray(), SelectedItem = owner.Monitor.Id,
+                MaxHeight = 102, Margin = new Thickness(0, 6, 0, 0) };
+            if (monitors.Count > 1) { panel.Children.Add(Glass.Label(Model.T("boxes.monitor"))); panel.Children.Add(monitor); }
             var dialog = Dialogs.Create(owner, Model.T(group == null ? "boxes.create" : "boxes.edit"), panel, Model.Text, delegate {
                 if (name.Text.Trim().Length == 0) throw new ArgumentException(Model.T("boxes.invalid_box"));
                 string path = folder.Text.Trim();
@@ -220,7 +229,7 @@ namespace MacUI.Desktop.Native
                 var box = Model.Boxes.First(b => Json.Text(b, "id") == id);
                 box["title"] = name.Text.Trim(); box["extensions"] = values; box["folder"] = path;
                 if (group == null || !group.Query) box["kind"] = path == "" ? "manual" : "folder";
-                Json.Map(Model.Organization, "monitors")[id] = Convert.ToString(monitor.SelectedItem);
+                Json.Map(Model.Organization, "monitors")[id] = monitor.SelectedItem as string ?? owner.Monitor.Id;
                 Model.Save(); Refresh();
             });
             dialog.ShowDialog(); Restack();

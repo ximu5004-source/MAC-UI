@@ -37,11 +37,15 @@ const shouldHide = $derived(shouldHideDock(
 $effect.root(() => {
   $effect(() => {
     // Reassert the native stacking order once on edge entry, without taking keyboard focus.
-    if (settingsState.isReady && atEdge) {
+    if (settingsState.isReady && !windowsState.gameActive && atEdge) {
       void invoke(MacUiCommand.SetSelfZOrder, { zOrder: ZOrder.TopMost }).catch(console.error);
     }
   });
   $effect(() => {
+    if (windowsState.gameActive) {
+      _hiddenByAutohide = true;
+      return;
+    }
     if (isSwitchingWorkspace) return;
     const hidden = shouldHide;
     const immediate = _isDraggingItem || isTouchPrimary.value ||

@@ -5,13 +5,14 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
-import { SettingsSearch } from "../navigation";
-import { QuitButton } from "./QuitButton";
+import { currentPage } from "../../modules/Hub/catalog";
+import { GlassMode } from "./GlassMode";
 import { hasChanges, needRestart, restoreToLastSaved, saveSettings } from "../../state/mod";
 import cs from "./index.module.css";
 
 export function Header() {
   const { pathname } = useLocation();
+  const page = currentPage(pathname);
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const nativeWindow = getCurrentWebviewWindow();
@@ -20,7 +21,8 @@ export function Header() {
     const header = headerRef.current;
     if (!header) return;
     const root = document.documentElement;
-    const update = () => root.style.setProperty("--mac-capsule-radius", `${header.getBoundingClientRect().height / 2}px`);
+    const update = () =>
+      root.style.setProperty("--mac-capsule-radius", `${header.getBoundingClientRect().height / 2}px`);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(header);
@@ -40,20 +42,12 @@ export function Header() {
   }
   return (
     <header ref={headerRef} className={cs.header} data-tauri-drag-region>
-      <div className={cs.title}>
-        <NavLink to="/" className={cs.brand} aria-label={t("header.labels.home")}>
-          <img src="./mac-ui.svg" alt="" width={30} height={30} />
-          <span>MAC UI</span>
-        </NavLink>
-        {pathname !== "/" && (
-          <NavLink to="/" className={cs.back}>
-            <Icon iconName="TbChevronLeft" />
-            <span>{t("settings_home.back")}</span>
-          </NavLink>
-        )}
+      <div className={cs.title} data-tauri-drag-region>
+        <NavLink to="/" className={cs.brand} aria-label={t("settings_home.back")}>{t("settings_home.title")}</NavLink>
+        <Icon iconName="TbChevronRight" size={15} />
+        <span>{page ? t(`preferences.${page.key}`) : t("header.labels.widget")}</span>
       </div>
       <div className={cs.actions}>
-        <SettingsSearch />
         {hasChanges.value && (
           <>
             <span className={cs.status} role="status">{t("mac_ui.pending")}</span>
@@ -63,7 +57,7 @@ export function Header() {
             </Button>
           </>
         )}
-        <QuitButton />
+        <GlassMode compact />
         <div className={cs.windowControls}>
           <button
             aria-label={t("mac_ui.minimize")}

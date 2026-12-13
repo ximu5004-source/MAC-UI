@@ -165,7 +165,7 @@ namespace MacUI.Desktop.Native
         internal Task<TransferResult> Transfer(IntPtr owner, string[] paths, string destination, TransferMode mode)
         {
             return worker.Run(delegate {
-                if (!Directory.Exists(destination)) throw new DirectoryNotFoundException(destination);
+                if ((File.GetAttributes(destination) & FileAttributes.Directory) == 0) throw new DirectoryNotFoundException(destination);
                 var outcome = new TransferResult();
                 var resources = new List<object>();
                 var sinks = new List<OperationSink>();

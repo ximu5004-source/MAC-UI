@@ -1,4 +1,4 @@
-import { invoke, MacUiCommand, MacUiEvent, Settings, subscribe } from "@macui/lib";
+import { invoke, MacUiCommand, MacUiEvent, Settings, subscribe, Widget } from "@macui/lib";
 import type { Hotspot, MediaDevice, PhysicalMonitor, RadioDevice } from "@macui/lib/types";
 import { lazyRune } from "libs/ui/svelte/utils";
 import { locale } from "./i18n/index.ts";
@@ -48,6 +48,14 @@ await Promise.all([
   darkMode.init(),
   nightLightEnabled.init(),
 ]);
+
+// Night light has no change event. Refresh it without holding up the popup.
+Widget.getCurrent().onTrigger(() => {
+  const previous = nightLightEnabled.value;
+  void invoke(MacUiCommand.SystemGetNightLightEnabled).then((enabled) => {
+    if (nightLightEnabled.value === previous) nightLightEnabled.value = enabled;
+  }).catch(console.error);
+});
 
 class State {
   get brightness() {

@@ -26,6 +26,18 @@ test("Auto chooses a fan for small horizontal stacks, a grid for large and verti
   assert.equal(folderView("fan", 88, "Top"), "fan");
 });
 
+test("Manual fan, list and grid selections remain available for 88 items on every Dock side", () => {
+  for (const side of ["Top", "Bottom", "Left", "Right"]) {
+    assert.equal(folderView("fan", 88, side), "fan", `${side} keeps manual fan mode`);
+    assert.equal(folderView("list", 88, side), "list", `${side} keeps manual list mode`);
+    assert.equal(folderView("grid", 88, side), "grid", `${side} keeps manual grid mode`);
+  }
+  for (const side of ["Left", "Right"]) {
+    assert.equal(folderView("auto", 3, side), "grid", `${side} uses grid for small automatic folders`);
+    assert.equal(folderView("auto", 88, side), "grid", `${side} uses grid for large automatic folders`);
+  }
+});
+
 test("Stack and panel share natural ordering and independent timestamps", () => {
   const entries = ["a10.jpg", "a2.png", "a1.txt"].map((name, i) => ({
     name, path: name, directory: false, modifiedMs: i, createdMs: 10 - i,

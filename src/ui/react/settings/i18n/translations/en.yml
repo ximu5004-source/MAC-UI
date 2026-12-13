@@ -1,3 +1,63 @@
+preferences:
+  overview: "Overview"
+  system: "General"
+  appearance: "Appearance"
+  wallpapers: "Wallpaper"
+  desktop: "Desktop & Widgets"
+  dock: "Dock & Launchpad"
+  toolbar: "Top Bar & Island"
+  notifications: "Notifications"
+  windows: "Windows & Shortcuts"
+  extras: "About MAC UI"
+  collapse: "Collapse sidebar"
+  expand: "Expand sidebar"
+  date: "Date & Calendar"
+  language: "Startup & Language"
+  privacy: "Privacy"
+  maintenance: "Maintenance"
+  displays: "Per-display preferences"
+  components: "Desktop components"
+  customize: "Customize appearance"
+  active: "Desktop components enabled · {{count}}"
+  common: "Quick settings"
+  keys: "Keyboard shortcuts"
+  size: "Dock size"
+  mode: "Appearance mode"
+  useMode: "Use {{mode}} appearance"
+  autoHint: "Automatic follows the Windows app theme."
+  contrastHint: "Increase text contrast and make glass edges more distinct."
+  vdMain: "Manage virtual desktops"
+  vdSwitch: "Switch virtual desktops"
+  vdMove: "Move and switch desktops"
+  vdSend: "Send windows to other desktops"
+  other: "Other shortcuts"
+  modes:
+    light: "Light"
+    dark: "Dark"
+    auto: "Auto"
+  groups:
+    general: "Basics"
+    performance: "Performance & Power"
+    developer: "Developer"
+    wallpaper-manager: "Wallpaper settings"
+    wallpapers: "Library"
+    desktop-shell: "Desktop organizer"
+    weg: "Dock"
+    material: "Glass material"
+    apps-menu: "Launchpad"
+    fancy-toolbar: "Top bar"
+    dynamic-island: "Dynamic Island"
+    flyouts: "Notifications"
+    task-switcher: "Task switcher"
+    shortcuts: "Shortcuts"
+  descriptions:
+    desktop-shell: "Icons, groups and widgets"
+    weg: "Size, motion and position"
+    apps-menu: "App launcher and shortcut"
+    fancy-toolbar: "Layout and auto-hide"
+    dynamic-island: "Hover and idle behavior"
+    flyouts: "Messages, volume and brightness"
+
 settings_detail:
   wallpaper_library: Wallpaper library
   toggle: "Enable {{name}}"
@@ -452,6 +512,15 @@ wall:
   withOverlay: With Overlay
   workspace_collections: Workspace Collections
 weg:
+  motion:
+    title: Icon animations
+    preview: Play animation
+    reset: Reset animations
+    hoverMagnification: Hover zoom
+    hoverRange: Hover radius
+    hoverDuration: Response time
+    launchBounceHeight: Bounce height
+    hint: Hover over the icons to try zooming. Play the animation to preview the launch bounce. Save to apply changes to the Dock.
   window_animation:
     label: Window animation
     description: Choose the effect used when windows minimize or restore. Genie draws windows into their Dock icons and back.

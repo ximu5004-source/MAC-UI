@@ -1,8 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dockLens } from "./magnification.ts";
+import { dockMotionDefaults, normalizeDockMotion } from "../../../../libs/ui/utils/dockMotion.ts";
 
 const row = Array.from({length: 10}, (_, i) => ({ center: 80 + 50 * i, width: 44, icon: i !== 7 }));
+
+test("motion controls preserve legacy defaults and clamp out-of-range input", () => {
+  assert.deepEqual(normalizeDockMotion({}), dockMotionDefaults);
+  assert.deepEqual(normalizeDockMotion({
+    hoverMagnification: 80, hoverRange: 800, hoverDuration: NaN, launchBounceHeight: -10,
+  }), { hoverMagnification: 100, hoverRange: 400, hoverDuration: 120, launchBounceHeight: 0 });
+});
+
+test("hover radius changes the affected neighbors, and 100 percent keeps all icons at rest", () => {
+  const motion = { ...dockMotionDefaults, hoverMagnification: 120, hoverRange: 100 };
+  const near = dockLens(row, 180, 44, 8, motion);
+  assert.equal(near[2]!.scale, 1.2);
+  assert.equal(near[3]!.scale, 1);
+  const wide = dockLens(row, 180, 44, 8, { ...motion, hoverRange: 300 });
+  assert.ok(wide[3]!.scale > 1 && wide[4]!.scale > 1);
+  const off = dockLens(row, 180, 44, 8, { ...motion, hoverMagnification: 100 });
+  assert.ok(off.every(item => item.scale === 1 && item.offset === 0));
+});
 
 test("a divider and its pointer hit area bring every icon back to rest", () => {
   const cells = row.map(cell => cell.icon ? cell : { ...cell, width: 1 });

@@ -18,7 +18,10 @@
   import "./tools.css";
   import { containsPoint } from "../weg-preview/hoverBounds";
 
-  onMount(() => { void Widget.self.ready().catch(console.error); return nowPlayingState.retain(); });
+  onMount(() => {
+    void Widget.self.ready({ show: false }).catch(console.error);
+    return nowPlayingState.retain();
+  });
   const session = $derived(nowPlayingState.session);
   const timer = $derived(island.timer);
   let error = $state("");

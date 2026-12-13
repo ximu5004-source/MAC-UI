@@ -37,6 +37,22 @@ namespace MacUI.Desktop.Native
       </Grid>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <Style TargetType='{x:Type ListBox}'>
+    <Setter Property='Foreground' Value='{DynamicResource FieldInk}'/>
+    <Setter Property='Background' Value='{DynamicResource FieldFill}'/>
+    <Setter Property='BorderThickness' Value='0'/>
+    <Setter Property='Padding' Value='4'/>
+    <Setter Property='ItemContainerStyle'><Setter.Value><Style TargetType='{x:Type ListBoxItem}'>
+      <Setter Property='Foreground' Value='{DynamicResource FieldInk}'/>
+      <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type ListBoxItem}'>
+        <Border x:Name='Option' Background='Transparent' CornerRadius='6' Padding='8,5'><ContentPresenter/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Option' Property='Background' Value='#3066A3FF'/></Trigger>
+          <Trigger Property='IsSelected' Value='True'><Setter TargetName='Option' Property='Background' Value='#2865CB'/><Setter Property='Foreground' Value='White'/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style></Setter.Value></Setter>
+  </Style>
   <Style TargetType='{x:Type TextBox}'>
     <Setter Property='BorderBrush' Value='#80FFFFFF'/><Setter Property='BorderThickness' Value='1'/>
     <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type TextBox}'>
@@ -46,22 +62,35 @@ namespace MacUI.Desktop.Native
     </ControlTemplate></Setter.Value></Setter>
   </Style>
 </ResourceDictionary>".Replace("assembly=macui-desktop", "assembly=" + typeof(GlassControls).Assembly.GetName().Name));
-        internal static void Apply(FrameworkElement element) { element.Resources.MergedDictionaries.Add(Resources); }
+        internal static void Apply(FrameworkElement element)
+        {
+            element.Resources.MergedDictionaries.Add(Resources);
+            element.Resources["FieldInk"] = Glass.Ink;
+            element.Resources["FieldFill"] = Glass.Input;
+        }
         internal static Style ButtonFocus(bool compact)
         {
             var border = new FrameworkElementFactory(typeof(Border));
             border.SetValue(Border.CornerRadiusProperty, new CornerRadius(compact ? 15 : 16));
             border.SetValue(Border.BorderThicknessProperty, new Thickness(2));
-            border.SetValue(Border.BorderBrushProperty, Glass.Accent);
+            border.SetValue(Border.BorderBrushProperty, Glass.Accent.Clone());
             var style = new Style(typeof(Control));
             style.Setters.Add(new Setter(Control.TemplateProperty, new ControlTemplate(typeof(Control)) { VisualTree = border }));
             return style;
         }
+        private static readonly Brush[,] fills = new Brush[2, 101];
         internal static Brush Fill(bool contrast, int transparency = 88)
         {
+            transparency = Math.Max(0, Math.Min(100, transparency));
+            int row = contrast ? 1 : 0;
+            if (fills[row, transparency] != null) return fills[row, transparency];
             double opacity = (100 - transparency) / 100.0;
             if (contrast) opacity = Math.Max(0.38, opacity);
-            return Glass.Brush((byte)(255 * opacity), 236, 245, 251);
+            double darkOpacity = (contrast ? 0.66 : 0.54) + (1 - transparency / 100.0) * (contrast ? 0.26 : 0.34);
+            // Windows passes clicks through zero-alpha pixels of layered WPF windows.
+            byte alpha = (byte)Math.Max(1, 255 * opacity);
+            return fills[row, transparency] = Glass.Tint(Color.FromArgb(alpha, 236, 245, 251),
+                Color.FromArgb((byte)(255 * darkOpacity), 0, 0, 0));
         }
         internal static Border Frame(UIElement content, bool contrast, int transparency = 88)
         {

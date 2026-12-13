@@ -7,7 +7,7 @@ instances: Single
 loader: Internal
 preset: Popup
 hidden: false
-lazy: true
+lazy: false
 settings:
   - group:
       label: { en: Island interaction, zh-CN: 灵动岛交互, zh-TW: 動態島互動 }

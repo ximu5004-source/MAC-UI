@@ -70,7 +70,11 @@ pub fn set_current_widget_status(
 }
 
 fn flush_pending_trigger(label: &WidgetWebviewLabel) -> Result<()> {
-    if let Some(pending) = pod_readiness::take_ready_trigger(WIDGET_MANAGER.is_ready(label), || {
+    let ready = WIDGET_MANAGER.is_ready(label);
+    if ready && label.widget_id == macui_core::resource::WidgetId::known_toolbar() {
+        toolbar::panels::prepare(label.clone());
+    }
+    if let Some(pending) = pod_readiness::take_ready_trigger(ready, || {
         PENDING_TRIGGERS.remove(label)
     }) {
         log::info!("Emitting pending trigger for {label}");

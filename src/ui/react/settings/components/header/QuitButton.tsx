@@ -31,6 +31,7 @@ export function QuitButton() {
       type="text"
       className={cs.quit}
       title={t("settings_exit.hint")}
+      aria-label={t("settings_exit.label")}
       onClick={quit}
       icon={<Icon iconName="TbLogout" />}
     >

@@ -18,14 +18,19 @@ namespace MacUI.Desktop.Native
         internal bool IsDirectory, IsDesktop, IsNamespace;
         internal long Size, Modified;
         internal string Key { get { return Json.Key(Path); } }
+        internal bool IsShortcut { get { return Extension == "lnk" || Extension == "url" || Extension == "appref-ms"; } }
         internal static DesktopEntry File(string path, bool desktop)
         {
-            var info = new FileInfo(path);
-            var attributes = info.Attributes;
-            bool folder = (attributes & FileAttributes.Directory) != 0;
-            bool shortcut = info.Extension.Equals(".lnk", StringComparison.OrdinalIgnoreCase) || info.Extension.Equals(".url", StringComparison.OrdinalIgnoreCase);
-            return new DesktopEntry { Path = info.FullName, Name = shortcut ? System.IO.Path.GetFileNameWithoutExtension(info.Name) : info.Name, Extension = folder ? "" : info.Extension.TrimStart('.').ToLowerInvariant(),
-                IsDirectory = folder, IsDesktop = desktop, Size = folder ? 0 : info.Length, Modified = (long)(info.LastWriteTimeUtc - new DateTime(1970, 1, 1)).TotalMilliseconds };
+            return FromInfo((System.IO.File.GetAttributes(path) & FileAttributes.Directory) != 0
+                ? (FileSystemInfo)new DirectoryInfo(path) : new FileInfo(path), desktop);
+        }
+        internal static DesktopEntry FromInfo(FileSystemInfo info, bool desktop)
+        {
+            var file = info as FileInfo;
+            var entry = new DesktopEntry { Path = info.FullName, Name = info.Name, Extension = file == null ? "" : info.Extension.TrimStart('.').ToLowerInvariant(),
+                IsDirectory = file == null, IsDesktop = desktop, Size = file == null ? 0 : file.Length, Modified = (long)(info.LastWriteTimeUtc - new DateTime(1970, 1, 1)).TotalMilliseconds };
+            if (entry.IsShortcut && info.Name.Length > info.Extension.Length) entry.Name = System.IO.Path.GetFileNameWithoutExtension(info.Name);
+            return entry;
         }
     }
 
@@ -33,7 +38,8 @@ namespace MacUI.Desktop.Native
     {
         internal readonly List<DesktopEntry> Desktop = new List<DesktopEntry>();
         internal readonly Dictionary<string, List<DesktopEntry>> Folders = new Dictionary<string, List<DesktopEntry>>(StringComparer.OrdinalIgnoreCase);
-        internal readonly Dictionary<string, string> Errors = new Dictionary<string, string>();
+        internal readonly Dictionary<string, string> Errors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        internal readonly List<Exception> Warnings = new List<Exception>();
     }
 
     internal sealed class ShellCatalog : IDisposable
@@ -51,30 +57,42 @@ namespace MacUI.Desktop.Native
         {
             return worker.Run(delegate {
                 var snapshot = new CatalogSnapshot();
-                snapshot.Desktop.AddRange(ReadFolder(DesktopPath, true));
-                if (PublicPath != null && Directory.Exists(PublicPath))
-                    snapshot.Desktop.AddRange(ReadFolder(PublicPath, true).Where(p => !snapshot.Desktop.Any(existing => existing.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))));
-                if (PublicPath != null) snapshot.Desktop.AddRange(NamespaceItems());
+                snapshot.Desktop.AddRange(ReadFolder(DesktopPath, true, snapshot.Warnings));
+                if (!String.IsNullOrEmpty(PublicPath) && !String.Equals(PublicPath, DesktopPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { MergePublic(snapshot.Desktop, ReadFolder(PublicPath, true, snapshot.Warnings)); }
+                    catch (Exception error) { if (!IsReadFailure(error)) throw; snapshot.Warnings.Add(error); }
+                }
+                if (PublicPath != null) snapshot.Desktop.AddRange(NamespaceItems(snapshot.Warnings));
                 foreach (var folder in folders.Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    try { snapshot.Folders[folder] = ReadFolder(folder, false); }
-                    catch (IOException error) { snapshot.Errors[folder] = error.Message; }
-                    catch (UnauthorizedAccessException error) { snapshot.Errors[folder] = error.Message; }
+                    try { snapshot.Folders[folder] = ReadFolder(folder, false, snapshot.Warnings); }
+                    catch (Exception error) { if (!IsReadFailure(error)) throw; snapshot.Errors[folder] = error.Message; }
                 }
                 return snapshot;
             });
         }
-        internal static List<DesktopEntry> ReadFolder(string folder, bool desktop)
+        internal static bool IsReadFailure(Exception error)
+        {
+            return error is IOException || error is UnauthorizedAccessException || error is System.Security.SecurityException ||
+                error is ExternalException || error is ArgumentException || error is NotSupportedException || error is InvalidCastException ||
+                error is FormatException || error is OverflowException;
+        }
+        internal static void MergePublic(List<DesktopEntry> desktop, IEnumerable<DesktopEntry> shared)
+        {
+            var names = new HashSet<string>(desktop.Select(item => Path.GetFileName(item.Path)), StringComparer.OrdinalIgnoreCase);
+            foreach (var item in shared) if (names.Add(Path.GetFileName(item.Path))) desktop.Add(item);
+        }
+        internal static List<DesktopEntry> ReadFolder(string folder, bool desktop, List<Exception> warnings = null)
         {
             var result = new List<DesktopEntry>();
-            foreach (var path in Directory.EnumerateFileSystemEntries(folder))
+            foreach (var info in new DirectoryInfo(folder).EnumerateFileSystemInfos())
             {
                 try
                 {
-                    if ((File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) == 0) result.Add(DesktopEntry.File(path, desktop));
+                    if ((info.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0) result.Add(DesktopEntry.FromInfo(info, desktop));
                 }
-                catch (FileNotFoundException) { }
-                catch (DirectoryNotFoundException) { }
+                catch (Exception error) { if (!IsReadFailure(error)) throw; if (warnings != null) warnings.Add(error); }
             }
             return result;
         }
@@ -96,7 +114,7 @@ namespace MacUI.Desktop.Native
                 }
             return false;
         }
-        private static List<DesktopEntry> NamespaceItems()
+        private static List<DesktopEntry> NamespaceItems(List<Exception> warnings)
         {
             var result = new List<DesktopEntry>(); IShellFolder folder = null; IEnumIDList list = null;
             try
@@ -104,6 +122,7 @@ namespace MacUI.Desktop.Native
                 Win32.Check(Win32.SHGetDesktopFolder(out folder));
                 folder.EnumObjects(IntPtr.Zero, 0x20 | 0x40, out list);
                 if (list == null) return result;
+                var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 IntPtr pidl; uint fetched;
                 while (list.Next(1, out pidl, out fetched) == 0 && fetched == 1)
                 {
@@ -115,12 +134,15 @@ namespace MacUI.Desktop.Native
                         uint attrs; item.GetAttributes(0x40000000 | 0x80000 | 0x100000, out attrs);
                         if ((attrs & (0x40000000 | 0x80000 | 0x100000)) != 0) continue;
                         string path = Win32.DisplayName(item, 0x80028000);
-                        if (!HiddenNamespace(path)) result.Add(new DesktopEntry { Path = path, Name = Win32.DisplayName(item, 0), Extension = "", IsNamespace = true, IsDesktop = true });
+                        if (!String.IsNullOrEmpty(path) && !HiddenNamespace(path) && keys.Add(Json.Key(path)))
+                            result.Add(new DesktopEntry { Path = path, Name = Win32.DisplayName(item, 0), Extension = "", IsNamespace = true, IsDesktop = true });
                     }
+                    catch (Exception error) { if (!IsReadFailure(error)) throw; warnings.Add(error); }
                     finally { Win32.Release(item); Marshal.FreeCoTaskMem(pidl); }
                 }
                 return result;
             }
+            catch (Exception error) { if (!IsReadFailure(error)) throw; warnings.Add(error); return result; }
             finally { Win32.Release(list); Win32.Release(folder); }
         }
         internal Task<ImageSource> Icon(DesktopEntry entry, int size)
@@ -134,6 +156,7 @@ namespace MacUI.Desktop.Native
                 {
                     item = Win32.Item(entry.Path);
                     ((IShellItemImageFactory)item).GetImage(new Win32.SIZE { X = size, Y = size }, 0x4 | 0x1 | 0x100, out bitmap);
+                    if (bitmap == IntPtr.Zero) throw new InvalidDataException(entry.Path);
                     image = Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
                     image.Freeze();
                     if (cache.Count >= 1024) cache.Clear();

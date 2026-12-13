@@ -1,9 +1,11 @@
 import { MacUiEvent, subscribe, Widget } from "@macui/lib";
-import { type FocusedApp, MacUiWegSide, type UserAppWindow, type UserAppWindowColors } from "@macui/lib/types";
+import { type FocusedApp, MacUiWegSide, PowerMode, type UserAppWindow, type UserAppWindowColors } from "@macui/lib/types";
+import { gameCoversMonitor } from "../dockVisibility";
+import { systemState } from "./system.svelte.ts";
 import { settingsState } from "./settings.svelte.ts";
 import { debounce } from "lodash";
 import type { AppOrFileWegItem } from "../types.ts";
-import { focused, interactables, previews, selfWinId, windowsColors } from "./getters.svelte.ts";
+import { focused, interactables, powerMode, previews, selfWinId, windowsColors } from "./getters.svelte.ts";
 
 export { focused, interactables, previews, windowsColors };
 
@@ -22,8 +24,11 @@ subscribe(MacUiEvent.GlobalFocusChanged, (e) => {
   }
 });
 
-const _foregroundFullscreen = $derived(interactables.value.some(w =>
-  w.hwnd === focused.value.hwnd && w.monitor === widget.decoded.monitorId && !w.isIconic && w.isFullscreen
+const foregroundWindow = $derived(interactables.value.find(w => w.hwnd === focused.value.hwnd));
+const _foregroundFullscreen = $derived(!!foregroundWindow && foregroundWindow.monitor === widget.decoded.monitorId &&
+  !foregroundWindow.isIconic && foregroundWindow.isFullscreen);
+const _gameActive = $derived(gameCoversMonitor(
+  focused.value, foregroundWindow, systemState.currentMonitor, powerMode.value === PowerMode.GameMode,
 ));
 
 const _currentMonitorMaximizedColors = $derived.by((): UserAppWindowColors | null => {
@@ -37,8 +42,7 @@ const _currentMonitorMaximizedColors = $derived.by((): UserAppWindowColors | nul
 
 const _isDockOverlapped = $derived.by(() => {
   // If foreground is not in interactable windows, return false directly, this handled start menu or desktop focus cases.
-  const foreground = focused.value;
-  if (!interactables.value.some((w) => w.hwnd === foreground.hwnd)) {
+  if (!foregroundWindow) {
     return false;
   }
 
@@ -57,6 +61,10 @@ const _isDockOverlapped = $derived.by(() => {
 });
 
 class WindowsState {
+  get gameActive() {
+    return _gameActive;
+  }
+
   get foregroundFullscreen() {
     return _foregroundFullscreen;
   }

@@ -1,3 +1,63 @@
+preferences:
+  overview: "设置概览"
+  system: "通用"
+  appearance: "外观"
+  wallpapers: "壁纸"
+  desktop: "桌面与小组件"
+  dock: "Dock 与启动台"
+  toolbar: "顶部栏与灵动岛"
+  notifications: "通知与浮窗"
+  windows: "窗口与快捷键"
+  extras: "关于 MAC UI"
+  collapse: "收起侧栏"
+  expand: "展开侧栏"
+  date: "日期与日历"
+  language: "启动与语言"
+  privacy: "隐私"
+  maintenance: "维护"
+  displays: "分别设置每台显示器"
+  components: "桌面组件"
+  customize: "调整外观"
+  active: "已开启 {{count}} 个桌面组件"
+  common: "常用设置"
+  keys: "键盘快捷键"
+  size: "Dock 大小"
+  mode: "外观模式"
+  useMode: "切换外观为{{mode}}"
+  autoHint: "选择“自动”时，外观随 Windows 的应用主题切换。"
+  contrastHint: "加深文字与背景的明暗差异，让玻璃边缘更清晰。"
+  vdMain: "管理虚拟桌面"
+  vdSwitch: "切换虚拟桌面"
+  vdMove: "移动窗口并切换桌面"
+  vdSend: "将窗口发送到其他桌面"
+  other: "其他快捷键"
+  modes:
+    light: "浅色"
+    dark: "深色"
+    auto: "自动"
+  groups:
+    general: "基本设置"
+    performance: "性能与电源"
+    developer: "开发者选项"
+    wallpaper-manager: "壁纸设置"
+    wallpapers: "壁纸库"
+    desktop-shell: "桌面整理"
+    weg: "Dock 栏"
+    material: "玻璃材质"
+    apps-menu: "启动台"
+    fancy-toolbar: "顶部栏"
+    dynamic-island: "灵动岛"
+    flyouts: "通知与浮窗"
+    task-switcher: "任务切换"
+    shortcuts: "快捷键"
+  descriptions:
+    desktop-shell: "图标、整理盒与小组件"
+    weg: "图标大小、动画与停靠位置"
+    apps-menu: "应用启动方式与快捷键"
+    fancy-toolbar: "位置、间距与自动隐藏"
+    dynamic-island: "悬停展开与胶囊显示"
+    flyouts: "消息提醒、音量与亮度"
+
 settings_detail:
   wallpaper_library: 壁纸库
   toggle: "启用{{name}}"
@@ -389,7 +449,7 @@ wall:
   objectFit: 背景适应方式
   objectPosition: 背景位置
   overlayColor: 叠加颜色
-  overlayMixBlendMode: 叠加混合混合模式
+  overlayMixBlendMode: 叠加混合模式
   per_monitor: 每台显示器
   per_monitor_config: 每个显示器的配置
   playback: 播放速度
@@ -414,6 +474,15 @@ wall:
   withOverlay: 启用叠加层
   workspace_collections: 工作区集合
 weg:
+  motion:
+    title: 图标动画
+    preview: 播放动画
+    reset: 恢复默认动画
+    hoverMagnification: 悬停放大倍数
+    hoverRange: 影响范围
+    hoverDuration: 响应时长
+    launchBounceHeight: 启动弹跳高度
+    hint: 移动鼠标查看放大效果，点击“播放动画”预览启动弹跳。保存后应用到 Dock。
   window_animation:
     label: 窗口动画
     description: 选择窗口最小化与恢复时的效果。神奇效果会让窗口沿 Dock 图标方向收拢和展开。
@@ -441,7 +510,7 @@ weg:
   import_no_items: 在 Windows 任务栏中找不到固定项目
   import_success: 已成功从 Windows 任务栏导入 {{count}} 项
   items:
-    gap: 项目间间距
+    gap: 图标间距
     label: 项目
     middle_click_action:
       close_app: 关闭应用程序
@@ -451,7 +520,7 @@ weg:
       always: 总是
       label: 固定项目可见性
       when_primary: 当显示器为主显示器时
-    show_instance_counter: 显示打开窗口计数
+    show_instance_counter: 显示已打开的窗口数量
     show_window_title: 显示打开窗口标题（仅水平方向）
     size: 项目大小
     split_windows: 拆分窗口（每个窗口一项）
@@ -463,7 +532,7 @@ weg:
   margin: 边距
   mode:
     full_width: 全屏宽度
-    min_content: 最小化内容
+    min_content: 适应内容宽度
   padding: 内边距
   show_end_task: 在任务栏中显示结束任务
   width: 宽度
@@ -476,7 +545,7 @@ welcome:
   review: 如果您喜欢使用 MAC UI，请考虑在商店中留下评论 - 您的反馈有助于项目的成长和改进。
   title: 欢迎来到MAC UI！
 desktop_glass:
-  title: Dock 玻璃外观
+  title: Dock 玻璃材质
   save_hint: 拖动滑块查看预览，点击右上角“保存”后应用；可使用“撤销更改”返回已保存的效果。
   reset: 恢复外观默认值
   preview: 效果预览 · 示意背景

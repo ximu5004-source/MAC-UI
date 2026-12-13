@@ -2,7 +2,6 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Layout } from "./components/layout";
 import { Hub } from "./modules/Hub";
 import { Home } from "./modules/Home";
-import { Information } from "./modules/extras/infrastructure";
 import { WidgetView } from "./modules/resources/Widget/View";
 import { pageRoutes, sections, widgetGroups, widgetRoute } from "./modules/Hub/catalog";
 
@@ -15,7 +14,7 @@ function ExistingEntry() {
   const destination = pathname === "/widget"
     ? widgetRoute(id)
     : pathname === "/wallpaper"
-    ? "/appearance?section=wallpapers"
+    ? "/wallpapers?section=wallpapers"
     : pageRoutes[pathname] || "/appearance";
   const [path, query] = destination.split("?");
   const next = new URLSearchParams(query);
@@ -23,7 +22,7 @@ function ExistingEntry() {
     if (key !== "id") next.set(key, value);
   });
   if (pathname === "/wallpaper" && id) next.set("wallpaper", id);
-  return <Navigate to={`${path}?${next}`} replace />;
+  return <Navigate to={next.size ? `${path}?${next}` : path!} replace />;
 }
 
 export function Routing() {
@@ -31,13 +30,12 @@ export function Routing() {
     <Routes>
       <Route Component={Layout}>
         <Route index Component={Home} />
-        {sections.map(({ route }) => <Route key={route} path={route} Component={Hub} />)}
-        <Route path="extras" Component={Information} />
+        {sections.slice(1).map(({ route }) => <Route key={route} path={route} Component={Hub} />)}
         {Object.keys(pageRoutes).map((path) => <Route key={path} path={path} Component={ExistingEntry} />)}
         <Route path="widget" Component={ExistingEntry} />
         <Route path="wallpaper" Component={ExistingEntry} />
         <Route path="theme" element={<Navigate to="/appearance" replace />} />
-        <Route path="resources/*" element={<Navigate to="/appearance?section=wallpapers" replace />} />
+        <Route path="resources/*" element={<Navigate to="/wallpapers?section=wallpapers" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

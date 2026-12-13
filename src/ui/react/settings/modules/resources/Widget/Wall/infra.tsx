@@ -1,5 +1,6 @@
 import { InputNumber, Select, Switch } from "antd";
 import { useEffect, useState } from "react";
+import { monitors } from "../../../../state/system";
 import { useTranslation } from "react-i18next";
 
 import { getWallConfig, patchWallConfig, setDefaultWallpaperCollection } from "./application.ts";
@@ -80,26 +81,28 @@ export function WallSettings() {
             />
           }
         />
-        <SettingsOption
-          label={<b>{t("wall.multimonitor_behaviour")}</b>}
-          action={
-            <Select
-              style={{ width: 200 }}
-              value={wall.multimonitorBehaviour}
-              onChange={(value) => patchWallConfig({ multimonitorBehaviour: value })}
-              options={[
-                {
-                  label: t("wall.per_monitor"),
-                  value: MultimonitorBehaviour.PerMonitor,
-                },
-                {
-                  label: t("wall.extend"),
-                  value: MultimonitorBehaviour.Extend,
-                },
-              ]}
-            />
-          }
-        />
+        {monitors.value.length > 1 && (
+          <SettingsOption
+            label={<b>{t("wall.multimonitor_behaviour")}</b>}
+            action={
+              <Select
+                style={{ width: 200 }}
+                value={wall.multimonitorBehaviour}
+                onChange={(value) => patchWallConfig({ multimonitorBehaviour: value })}
+                options={[
+                  {
+                    label: t("wall.per_monitor"),
+                    value: MultimonitorBehaviour.PerMonitor,
+                  },
+                  {
+                    label: t("wall.extend"),
+                    value: MultimonitorBehaviour.Extend,
+                  },
+                ]}
+              />
+            }
+          />
+        )}
       </SettingsGroup>
 
       <SettingsGroup>

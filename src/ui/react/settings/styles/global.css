@@ -10,6 +10,14 @@ body {
   color: var(--mac-text);
   font-size: 14px;
 }
+:root[data-color-scheme="dark"] .ant-btn-primary:not(:disabled) {
+  color: #fff;
+  background: #2466ca;
+}
+:root[data-color-scheme="dark"] .ant-switch.ant-switch-checked {
+  background: #347cf1;
+}
+body a { text-decoration: none; }
 * {
   box-sizing: border-box;
   scrollbar-width: thin;

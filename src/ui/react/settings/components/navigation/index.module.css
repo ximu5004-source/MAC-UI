@@ -2,7 +2,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 0;
+  border: 1px solid var(--mac-divider);
+  min-height: 36px;
+  width: 100%;
   border-radius: 20px;
   padding: 9px 12px;
   background: var(--mac-search);
@@ -15,7 +17,11 @@
   background: var(--mac-hover);
 }
 .searchButton kbd {
-  font-size: 10px;
+  margin-left: auto;
+  background: var(--mac-solid);
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 11px;
   font-family: inherit;
   opacity: .8;
 }
@@ -52,13 +58,12 @@
   color: var(--mac-secondary);
   padding: 16px;
 }
-@media (max-width: 900px) {
-  .searchButton kbd {
-    display: none;
-  }
+:global([data-collapsed="true"]) .searchButton { padding: 0; justify-content: center; }
+:global([data-collapsed="true"]) .searchButton :is(kbd, span) { display: none; }
+@media (max-width: 880px) {
+  .searchButton kbd { display: none; }
 }
 @media (max-width: 760px) {
-  .searchButton span {
-    display: none;
-  }
+  .searchButton { padding: 0; justify-content: center; }
+  .searchButton span { display: none; }
 }

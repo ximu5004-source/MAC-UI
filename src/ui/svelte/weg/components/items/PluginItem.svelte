@@ -76,16 +76,16 @@
   }
 
   function handleContextMenu(e: MouseEvent) {
+    const menu = getMenuForItem($t, item);
+    if (hasTrashBinScope) {
+      if (menu.items.length) menu.items.unshift({ type: "Separator" });
+      menu.items.unshift(getEmptyTrashBinEntry($t));
+    }
+    if (!menu.items.length) return;
     e.preventDefault();
     e.stopPropagation();
     const alignX = settingsState.popupAlignX;
     const alignY = settingsState.popupAlignY;
-
-    const menu = getMenuForItem($t, item);
-
-    if (hasTrashBinScope) {
-      menu.items.unshift(getEmptyTrashBinEntry($t), { type: "Separator" });
-    }
 
     invoke(MacUiCommand.TriggerContextMenu, {
       menu: { ...menu, alignX, alignY },

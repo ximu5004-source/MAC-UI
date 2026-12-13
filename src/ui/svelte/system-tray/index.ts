@@ -17,6 +17,7 @@ const widget = Widget.getCurrent();
 await locale.set((await Settings.getAsync()).language);
 Settings.onChange((settings) => locale.set(settings.language));
 await widget.init({
+  closeOnHide: false,
   autoSizeByContent: root,
 });
 await configureMacPanel(widget);

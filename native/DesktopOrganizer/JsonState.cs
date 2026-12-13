@@ -68,6 +68,7 @@ namespace MacUI.Desktop.Native
         internal readonly string DirectoryPath;
         internal string FilePath { get { return Path.Combine(DirectoryPath, "desktop-shell.json"); } }
         internal Dictionary<string, object> Data { get; private set; }
+        private string savedLayout;
         internal LayoutStore(string directory)
         {
             DirectoryPath = Path.GetFullPath(directory);
@@ -82,6 +83,7 @@ namespace MacUI.Desktop.Native
             }
             else Data = new Dictionary<string, object>();
             Initialize();
+            savedLayout = Json.Write(Data);
         }
         private void Initialize()
         {
@@ -91,7 +93,18 @@ namespace MacUI.Desktop.Native
             foreach (var name in new[] { "assignments", "monitors", "layouts" }) Json.Map(organization, name);
             if (!organization.ContainsKey("boxes")) organization["boxes"] = new object[0];
         }
-        internal void Save() { Json.AtomicWrite(FilePath, Json.Write(Data), Path.Combine(DirectoryPath, "desktop-shell.backup.json")); }
+        internal void Save()
+        {
+            string next = Json.Write(Data);
+            try { Json.AtomicWrite(FilePath, next, Path.Combine(DirectoryPath, "desktop-shell.backup.json")); }
+            catch (Exception error)
+            {
+                Data = Json.Parse(savedLayout);
+                error.Data["nativeOperation"] = "save-layout";
+                throw;
+            }
+            savedLayout = next;
+        }
         internal void Snapshot() { Json.AtomicWrite(Path.Combine(DirectoryPath, "desktop-shell.manual-backup.json"), Json.Write(Data), null); }
         internal void Restore(bool manual)
         {

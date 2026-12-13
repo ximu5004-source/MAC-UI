@@ -1,91 +1,43 @@
-.hub {
-  min-width: 0;
-  padding-top: 0;
-}
-.intro {
-  margin-bottom: 18px;
-}
-.intro h1 {
-  margin: 0 0 8px;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -.5px;
-}
-.intro p {
-  margin: 0;
-  color: var(--mac-secondary);
-  line-height: 1.6;
+.hub { container-type: inline-size; }
+.hub h1 { margin: 5px 4px 18px; font-size: 26px; font-weight: 680; line-height: 1.4; letter-spacing: -.6px; }
+.flow + .flow { margin-top: 18px; }
+.groupTitle {
+  grid-column: 1 / -1;
+  margin: 6px 4px 0;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.45;
 }
 .flow {
-  column-count: 2;
-  column-gap: 18px;
-}
-.flow [data-settings-card] {
-  break-inside: avoid-column;
-}
-.appearanceFlow {
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
-.lane {
-  min-width: 0;
+.flow > * { margin-bottom: 0 !important; min-width: 0; }
+.flow > button { justify-self: start; }
+.flow > [data-feature-header] { grid-column: 1 / -1; }
+.flow pre { max-width: 100%; overflow: auto; }
+.flow:is([data-section="extras"],[data-section="appearance"]) {
+  max-width: 960px;
+  margin-inline: auto;
 }
-.library {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 18px;
-  align-items: start;
-}
-.library .sectionHeading,
-.library .section > :not([data-settings-card]) {
-  grid-column: 1 / -1;
-}
-.section {
-  display: contents;
-  min-width: 0;
-  scroll-margin-top: 16px;
-}
-.section > *,
-.lane > [data-settings-card] {
-  break-inside: avoid-column;
-  min-width: 0;
-  margin-bottom: 14px !important;
-}
-.sectionHeading,
-.section > [data-feature-header] {
-  break-after: avoid-column;
-}
-.section > [data-settings-wide] {
-  column-span: all;
-}
-@media (max-width: 640px) {
-  .flow {
-    column-count: 1;
+.related { display: grid; gap: 14px; grid-template-columns: repeat(2,1fr); }
+.related a { display: flex; align-items: center; gap: 10px; padding: 18px 20px; color: var(--mac-text); border-radius: 19px; border: 1px solid var(--mac-stroke); background: var(--mac-surface); box-shadow: var(--mac-shadow); }
+.related a:hover { background: var(--mac-solid); color: var(--mac-accent); }
+.related a :last-child { margin-left: auto; }
+@container (min-width: 740px) {
+  .flow:is([data-section="weg"],[data-section="desktop-shell"],[data-section="fancy-toolbar"],[data-section="flyouts"],[data-section="general"],[data-section="performance"],[data-section="wallpaper-manager"],[data-section="shortcuts"]) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
-  .appearanceFlow,
-  .library {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .flow:is([data-section="weg"],[data-section="general"],[data-section="desktop-shell"]) { align-items: stretch; }
+  .flow[data-section="weg"] > :nth-child(6) { grid-column: 1 / -1; }
+  .flow[data-section="desktop-shell"] > :nth-child(6) { grid-column: 1 / -1; }
+  .flow[data-section="general"] > :last-child { grid-column: 1 / -1; }
+  .flow[data-section="wallpaper-manager"] > :nth-child(3) { grid-row: span 2; }
+  .flow[data-section="shortcuts"] > .groupTitle + * { grid-column: 1 / -1; }
 }
-.sectionHeading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 10px 0 10px 4px;
-}
-.sectionHeading > span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 11px;
-  background: var(--mac-icon-surface);
-  color: var(--mac-accent);
-}
-.sectionHeading h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 650;
+@container (max-width: 740px) {
+  .hub h1 { font-size: 23px; }
 }
